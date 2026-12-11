@@ -63,9 +63,10 @@ struct OnboardingView: View {
         }
         .frame(width: 460, height: 520)
         .background(DS.Surface.background)
+        .themed(engine.settings)
         .background(OnboardingWindowAccessor(settings: engine.settings,
                                              isContentVisible: $isContentVisible))
-        .preferredColorScheme(engine.settings.preferredColorScheme)
+        .appColorScheme(engine.settings)
     }
 
     private var tour: some View {

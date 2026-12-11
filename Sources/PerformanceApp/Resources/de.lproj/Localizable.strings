@@ -508,3 +508,6 @@
 "Turn off to silence overview warnings, threshold colours, and notification alerts. Individual choices are preserved." = "Ausschalten, um Warnungen in der Übersicht, Schwellenwertfarben und Benachrichtigungen zu deaktivieren. Individuelle Einstellungen bleiben erhalten.";
 "/ %.2f GB" = "/ %.2f GB";
 "/ %.0f GB" = "/ %.0f GB";
+"Theme" = "Thema";
+"Default" = "Standard";
+"Set by the theme" = "Vom Thema festgelegt";

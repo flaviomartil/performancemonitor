@@ -1,49 +1,75 @@
 import SwiftUI
 import AppKit
 import Charts
+import PerformanceAppCore
 
 // MARK: - Tokens
 
-/// The dashboard look in one place: layered near-black surfaces, one accent per
-/// metric, and a small set of radii and spacings. Every colour is adaptive, so
-/// the Light and System appearance settings keep working; Dark is the tuned one.
+/// The theme the whole app is drawn in. Read by every `DS` colour at the moment
+/// it is resolved, so changing it and redrawing is all a theme switch takes.
+/// Only ever written on the main thread, by `SettingsStore`.
+enum ActiveTheme {
+    static var definition: ThemeDefinition = ThemeCatalog.theme(id: ThemeCatalog.defaultID)
+
+    /// One `Color` per token, made once. Each is a dynamic colour that reads
+    /// `definition` when it is resolved, so a theme change reaches every cached
+    /// colour without clearing anything, and views that read a token again do
+    /// not see a "new" colour on every redraw.
+    static var tokens: [AnyHashable: Color] = [:]
+
+    static func palette(for appearance: NSAppearance) -> ThemePalette {
+        let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return definition.palette(isDark: isDark)
+    }
+}
+
+/// The dashboard look in one place: layered surfaces, one accent per metric, and
+/// a small set of radii and spacings. Colours come from the active theme and
+/// resolve per appearance, so Light, Dark and every theme share these names.
 enum DS {
     enum Surface {
-        static let background = dynamic(dark: 0x0B0D12, light: 0xF3F4F7)
-        static let card       = dynamic(dark: 0x14171F, light: 0xFFFFFF)
-        static let raised     = dynamic(dark: 0x1D212C, light: 0xE9ECF1)
+        static var background: Color { themed(\.background) }
+        static var card: Color       { themed(\.card) }
+        static var raised: Color     { themed(\.raised) }
     }
 
     enum Ink {
-        static let primary   = dynamic(dark: 0xF2F4F8, light: 0x11141A)
-        static let secondary = dynamic(dark: 0x9AA3B2, light: 0x566070)
-        static let tertiary  = dynamic(dark: 0x7A8497, light: 0x6B7585)
+        static var primary: Color   { themed(\.inkPrimary) }
+        static var secondary: Color { themed(\.inkSecondary) }
+        static var tertiary: Color  { themed(\.inkTertiary) }
     }
 
     /// The edge of every card and container.
-    static let hairline = dynamic(dark: 0xFFFFFF, light: 0x000000, darkAlpha: 0.08, lightAlpha: 0.08)
-
-    /// One accent per metric. Tuned to read on the dark surfaces without glaring.
-    enum Accent {
-        static let cpu         = dynamic(dark: 0x4C9AFF, light: 0x1F6FE0)
-        static let memory      = dynamic(dark: 0xA78BFA, light: 0x7C4FE0)
-        static let disk        = dynamic(dark: 0x7C86FF, light: 0x4A55E0)
-        static let diskWrite   = dynamic(dark: 0xD28BFF, light: 0x9B3FD0)
-        static let gpu         = dynamic(dark: 0x2DD4EE, light: 0x0A8FA6)
-        static let networkDown = dynamic(dark: 0x34D399, light: 0x12945F)
-        static let networkUp   = dynamic(dark: 0xFB923C, light: 0xD2680F)
-        static let temperature = dynamic(dark: 0xF87171, light: 0xD13B3B)
-        static let battery     = dynamic(dark: 0x4ADE80, light: 0x1C9B4D)
-        static let bluetooth   = dynamic(dark: 0x60A5FA, light: 0x2563C9)
+    static var hairline: Color {
+        if let c = ActiveTheme.tokens["hairline"] { return c }
+        let c = Color(nsColor: NSColor(name: nil) { appearance in
+            let p = ActiveTheme.palette(for: appearance)
+            return NSColor(hex: p.hairline, alpha: p.hairlineAlpha)
+        })
+        ActiveTheme.tokens["hairline"] = c
+        return c
     }
 
-    /// Severity colours, tuned for dark surfaces. Never the only signal: callers
-    /// pair them with a word or an icon.
+    /// One accent per metric.
+    enum Accent {
+        static var cpu: Color         { themed(\.cpu) }
+        static var memory: Color      { themed(\.memory) }
+        static var disk: Color        { themed(\.disk) }
+        static var diskWrite: Color   { themed(\.diskWrite) }
+        static var gpu: Color         { themed(\.gpu) }
+        static var networkDown: Color { themed(\.networkDown) }
+        static var networkUp: Color   { themed(\.networkUp) }
+        static var temperature: Color { themed(\.temperature) }
+        static var battery: Color     { themed(\.battery) }
+        static var bluetooth: Color   { themed(\.bluetooth) }
+    }
+
+    /// Severity colours. Never the only signal: callers pair them with a word or an icon.
     enum Severity {
-        static let good     = dynamic(dark: 0x34D399, light: 0x12945F)
-        static let caution  = dynamic(dark: 0xFACC15, light: 0xA67C00)
-        static let elevated = dynamic(dark: 0xFB923C, light: 0xD2680F)
-        static let critical = dynamic(dark: 0xF87171, light: 0xD13B3B)
+        static var good: Color     { themed(\.good) }
+        static var caution: Color  { themed(\.caution) }
+        static var elevated: Color { themed(\.elevated) }
+        static var critical: Color { themed(\.critical) }
     }
 
     enum Radius {
@@ -57,13 +83,13 @@ enum DS {
         static let l: CGFloat = 16
     }
 
-    /// A colour that resolves per appearance without a view needing to ask.
-    static func dynamic(dark: UInt32, light: UInt32,
-                        darkAlpha: CGFloat = 1, lightAlpha: CGFloat = 1) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return NSColor(hex: isDark ? dark : light, alpha: isDark ? darkAlpha : lightAlpha)
+    private static func themed(_ keyPath: KeyPath<ThemePalette, UInt32>) -> Color {
+        if let c = ActiveTheme.tokens[keyPath] { return c }
+        let c = Color(nsColor: NSColor(name: nil) { appearance in
+            NSColor(hex: ActiveTheme.palette(for: appearance)[keyPath: keyPath])
         })
+        ActiveTheme.tokens[keyPath] = c
+        return c
     }
 }
 
@@ -73,6 +99,42 @@ private extension NSColor {
                   green: CGFloat((hex >> 8) & 0xFF) / 255,
                   blue: CGFloat(hex & 0xFF) / 255,
                   alpha: alpha)
+    }
+}
+
+// MARK: - Theme switching
+
+/// Re-identifies a window's content when the theme changes. SwiftUI skips
+/// redrawing subviews whose inputs did not change, and a theme change alters
+/// no input, so without this part of a window would keep the old colours until
+/// something else redrew it.
+struct ThemedRoot: ViewModifier {
+    @ObservedObject var settings: SettingsStore
+
+    func body(content: Content) -> some View {
+        content.id(settings.appTheme)
+    }
+}
+
+/// The window's colour scheme, kept in step with the Appearance setting and the
+/// theme. A plain `.preferredColorScheme(settings.preferredColorScheme)` is read
+/// once and goes stale when a dark-only theme is picked while the window is open.
+struct ThemedColorScheme: ViewModifier {
+    @ObservedObject var settings: SettingsStore
+
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(settings.preferredColorScheme)
+    }
+}
+
+extension View {
+    /// Apply after the window's own background so that background is re-themed too.
+    func themed(_ settings: SettingsStore) -> some View {
+        modifier(ThemedRoot(settings: settings))
+    }
+
+    func appColorScheme(_ settings: SettingsStore) -> some View {
+        modifier(ThemedColorScheme(settings: settings))
     }
 }
 

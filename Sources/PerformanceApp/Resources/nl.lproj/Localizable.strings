@@ -508,3 +508,6 @@
 "Turn off to silence overview warnings, threshold colours, and notification alerts. Individual choices are preserved." = "Schakel uit om overzichtswaarschuwingen, drempelkleuren en meldingen uit te schakelen. Individuele keuzes blijven behouden.";
 "/ %.2f GB" = "/ %.2f GB";
 "/ %.0f GB" = "/ %.0f GB";
+"Theme" = "Thema";
+"Default" = "Standaard";
+"Set by the theme" = "Bepaald door het thema";

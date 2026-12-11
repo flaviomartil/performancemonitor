@@ -66,9 +66,10 @@ struct DetailWindow: View {
         .frame(width: detailWindowWidth, height: detailWindowHeight)
         .navigationTitle(kind.title)
         .background(DS.Surface.background)
+        .themed(engine.settings)
         .background(WindowFloatAccessor(kind: kind, engine: engine,
                                         isContentVisible: $isContentVisible))
-        .preferredColorScheme(engine.settings.preferredColorScheme)
+        .appColorScheme(engine.settings)
     }
 }
 

@@ -57,9 +57,10 @@ struct HistoryWindow: View {
         .frame(minWidth: 480, idealWidth: 520, minHeight: 560, idealHeight: 640)
         .navigationTitle(String(localized: "History"))
         .background(DS.Surface.background)
+        .themed(engine.settings)
         .background(HistoryWindowFocuser(settings: engine.settings,
                                          isContentVisible: $isContentVisible))
-        .preferredColorScheme(engine.settings.preferredColorScheme)
+        .appColorScheme(engine.settings)
         // `id:` includes visibility so closing the window cancels the reload
         // loop instead of leaving it querying the database forever.
         .task { await engine.refreshSystemEvents() }

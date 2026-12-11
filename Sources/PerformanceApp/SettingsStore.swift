@@ -105,6 +105,19 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    /// The colour theme, by `ThemeCatalog` id. An unknown stored id reads as the default.
+    @Published var appTheme: String = ThemeCatalog.defaultID {
+        didSet {
+            guard !isLoadingPreferences else { return }
+            UserDefaults.standard.set(appTheme, forKey: "appTheme")
+            applyTheme()
+            applyAppearance()
+        }
+    }
+
+    /// The theme the app is actually drawn in.
+    var activeTheme: ThemeDefinition { ThemeCatalog.theme(id: appTheme) }
+
     /// UI language override. Writes directly to the system `AppleLanguages`
     /// key (rather than a private pref key) since that's the mechanism that
     /// actually controls which .lproj macOS resolves at next launch — takes
@@ -192,8 +205,24 @@ final class SettingsStore: ObservableObject {
 
     // MARK: - Appearance
 
+    func applyTheme() {
+        ActiveTheme.definition = activeTheme
+    }
+
+    /// What the Appearance setting amounts to once the theme has had its say: a
+    /// dark-only theme is always dark, whatever was chosen. The stored choice is
+    /// left alone, so it applies again under a theme that has a light side.
+    var effectiveAppearance: AppearanceChoice {
+        let chosen: AppearanceChoice = switch appAppearance {
+        case .system: .system
+        case .light:  .light
+        case .dark:   .dark
+        }
+        return activeTheme.effectiveAppearance(user: chosen)
+    }
+
     func applyAppearance() {
-        NSApp.appearance = switch appAppearance {
+        NSApp.appearance = switch effectiveAppearance {
         case .system: nil
         case .light:  NSAppearance(named: .aqua)
         case .dark:   NSAppearance(named: .darkAqua)
@@ -201,7 +230,7 @@ final class SettingsStore: ObservableObject {
     }
 
     var preferredColorScheme: ColorScheme? {
-        switch appAppearance {
+        switch effectiveAppearance {
         case .system: return nil
         case .light:  return .light
         case .dark:   return .dark
@@ -235,6 +264,7 @@ final class SettingsStore: ObservableObject {
         defer {
             isLoadingPreferences = false
             NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
+            applyTheme()
             applyAppearance()
         }
         let ud = UserDefaults.standard
@@ -259,6 +289,8 @@ final class SettingsStore: ObservableObject {
         if let dm = MetricsEngine.DiskDisplayMode(rawValue: ud.string(forKey: "diskDisplayMode") ?? "") {
             diskDisplayMode = dm
         }
+        // An unknown stored id reads as the default, so the picker highlights it.
+        if let t = ud.string(forKey: "appTheme") { appTheme = ThemeCatalog.theme(id: t).id }
         if let a = AppAppearance(rawValue: ud.string(forKey: "appAppearance") ?? "") {
             appAppearance = a
         } else if AppearanceDefault.startsDark(hasStoredChoice: false, isExistingUser: OnboardingGate.isExistingUser) {

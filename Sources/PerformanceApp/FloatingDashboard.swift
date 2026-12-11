@@ -169,6 +169,7 @@ private struct FloatingDashboardView: View {
                 .help(String(localized: "Hide the floating panel"))
             }
         }
+        .themed(engine.settings)
         .onHover { hovering = $0 }
         // The values change every tick; animating them would make a panel meant
         // to sit still twitch.

@@ -508,3 +508,6 @@
 "Turn off to silence overview warnings, threshold colours, and notification alerts. Individual choices are preserved." = "オフにすると概要の警告、しきい値の色、通知を停止します。個別の設定は保持されます。";
 "/ %.2f GB" = "/ %.2f GB";
 "/ %.0f GB" = "/ %.0f GB";
+"Theme" = "テーマ";
+"Default" = "デフォルト";
+"Set by the theme" = "テーマで設定";

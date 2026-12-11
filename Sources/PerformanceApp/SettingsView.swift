@@ -39,10 +39,14 @@ struct SettingsView: View {
     let engine: MetricsEngine
     let updater: UpdateChecker
     @State private var launchAtLogin: Bool = LaunchAtLoginStatus.isEnabled
+    // Held here, outside the themed content, so picking a theme does not forget
+    // that the language was changed and hide the relaunch banner.
+    @State private var initialAppLanguage: AppLanguage?
 
     var body: some View {
         TabView {
-            GeneralTab(settings: engine.settings, launchAtLogin: $launchAtLogin)
+            GeneralTab(settings: engine.settings, launchAtLogin: $launchAtLogin,
+                       initialAppLanguage: $initialAppLanguage)
                 .tabItem { Label(String(localized: "General"), systemImage: "gearshape.fill") }
 
             MenuBarTab(settings: engine.settings)
@@ -68,6 +72,7 @@ struct SettingsView: View {
         }
         .frame(width: 560)
         .background(DS.Surface.background)
+        .themed(engine.settings)
         .modifier(SettingsWindowModifier(settings: engine.settings))
         .transaction { $0.animation = nil }
     }
@@ -126,7 +131,7 @@ private struct GeneralTab: View {
     // Captured on first appearance so the relaunch banner shows only after
     // the user actually changes the language during this Settings visit —
     // not merely because a non-system language was already active.
-    @State private var initialAppLanguage: AppLanguage?
+    @Binding var initialAppLanguage: AppLanguage?
 
     var body: some View {
         VStack(spacing: 16) {
@@ -150,6 +155,13 @@ private struct GeneralTab: View {
                     .labelsHidden()
                     .pickerStyle(.segmented)
                     .frame(width: 160)
+                    .disabled(settings.activeTheme.isDarkOnly)
+                }
+                if settings.activeTheme.isDarkOnly {
+                    Text(String(localized: "Set by the theme"))
+                        .font(.caption)
+                        .foregroundStyle(DS.Ink.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 SettingsDivider()
                 SettingsRow(label: String(localized: "Language")) {
@@ -210,6 +222,10 @@ private struct GeneralTab: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
+            }
+
+            SettingsSection(icon: "paintpalette.fill", title: String(localized: "Theme"), color: DS.Accent.memory) {
+                ThemePicker(settings: settings)
             }
 
             SettingsSection(icon: "list.number", title: String(localized: "Processes"), color: DS.Accent.cpu) {

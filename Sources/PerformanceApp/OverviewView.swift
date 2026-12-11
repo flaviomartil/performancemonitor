@@ -74,6 +74,7 @@ struct OverviewView: View {
         }
         .frame(width: 380)
         .background(DS.Surface.background)
+        .themed(engine.settings)
     }
 
 

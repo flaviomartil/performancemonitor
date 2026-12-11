@@ -381,7 +381,7 @@ final class ExtraMenuBarController: NSObject {
         // invalidates the hosted view tree's effective appearance, which would
         // itself force a SwiftUI layout pass on every tick.
         guard let popover = sharedPopover, popover.contentViewController != nil else { return }
-        popover.appearance = switch settings.appAppearance {
+        popover.appearance = switch settings.effectiveAppearance {
         case .system: nil
         case .light:  NSAppearance(named: .aqua)
         case .dark:   NSAppearance(named: .darkAqua)
