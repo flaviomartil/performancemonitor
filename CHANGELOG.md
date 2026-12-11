@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: A dashboard look
+
+**Changed**
+- **A new look, everywhere.** Layered near-black surfaces, one accent colour per metric, a large figure on every card, and glowing history lines with a dot on the current reading. The overview, the floating panel, all eight detail windows, Settings, the welcome tour and the History window share one design, so they no longer look like different apps.
+- **Thermal and Battery cards match the rest.** They had been plain text; they now lead with a large figure like CPU and Memory do (the hottest sensor, the charge level).
+- **Dark is the default for new installs.** If you have used the app before and never chose an appearance, nothing changes for you. System, Light and Dark all still work, and the Appearance setting is where it was.
+- Numbers roll instead of snapping when they change, and cards respond to the pointer. Both are switched off under *Reduce motion*.
+- The overview is a little taller (about 50 points) to make room for the larger figures.
+
+No change to what is measured, and idle CPU is unchanged: 1.2% before and after on an M3 Pro, measured interleaved over three 90-second runs each.
+
 ## v1.4.0: Memory, measured properly *(2026-12-06)*
 
 **Fixed**
