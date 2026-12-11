@@ -10,9 +10,7 @@ struct ThermalDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(String(localized: "Thermal & Fans"), systemImage: "thermometer.medium")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(engine.thermalState.color)
+            DetailHeader(icon: "thermometer.medium", title: String(localized: "Thermal & Fans"), color: engine.thermalState.color)
 
             // Thermal pressure
             SectionCard {
@@ -87,7 +85,7 @@ struct ThermalDetailView: View {
                     }
                     if let avg = engine.gpuTemperatureC {
                         SensorCategoryRow(
-                            icon: "cube.transparent", iconColor: .cyan, label: String(localized: "GPU"), avgCelsius: avg,
+                            icon: "cube.transparent", iconColor: MetricTheme.gpu, label: String(localized: "GPU"), avgCelsius: avg,
                             sensors: gpuSensors.map { ($0.label, $0.celsius) },
                             category: "GPU"
                         )
@@ -105,7 +103,7 @@ struct ThermalDetailView: View {
                     if !storageSensors.isEmpty {
                         let avg = storageSensors.map(\.celsius).reduce(0, +) / Double(storageSensors.count)
                         SensorCategoryRow(
-                            icon: "internaldrive", iconColor: .indigo, label: String(localized: "Storage"), avgCelsius: avg,
+                            icon: "internaldrive", iconColor: DS.Accent.disk, label: String(localized: "Storage"), avgCelsius: avg,
                             sensors: storageSensors.map { ($0.label, $0.celsius) },
                             category: "Storage"
                         )
@@ -128,7 +126,7 @@ struct ThermalDetailView: View {
                     if !systemDisplaySensors.isEmpty {
                         let avg = systemDisplaySensors.map(\.celsius).reduce(0, +) / Double(systemDisplaySensors.count)
                         SensorCategoryRow(
-                            icon: "thermometer", iconColor: .orange, label: String(localized: "System"), avgCelsius: avg,
+                            icon: "thermometer", iconColor: DS.Severity.elevated, label: String(localized: "System"), avgCelsius: avg,
                             sensors: systemDisplaySensors,
                             category: "System",
                             initiallyExpanded: true

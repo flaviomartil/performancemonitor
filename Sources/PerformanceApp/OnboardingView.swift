@@ -15,6 +15,14 @@ enum OnboardingGate {
         "panelOrder", "showInDock", "menuBarOrder", "refreshInterval"
     ]
 
+    /// True when nothing on disk shows this person has used the app before.
+    /// Read-only: unlike `shouldShowOnboarding`, it records nothing.
+    static var isExistingUser: Bool {
+        let ud = UserDefaults.standard
+        return ud.bool(forKey: hasCompletedKey)
+            || existingUserSignalKeys.contains(where: { ud.object(forKey: $0) != nil })
+    }
+
     static func shouldShowOnboarding() -> Bool {
         let ud = UserDefaults.standard
         if ud.bool(forKey: hasCompletedKey) { return false }
@@ -54,7 +62,7 @@ struct OnboardingView: View {
             if isContentVisible { tour } else { Color.clear }
         }
         .frame(width: 460, height: 520)
-        .background(.regularMaterial)
+        .background(DS.Surface.background)
         .background(OnboardingWindowAccessor(settings: engine.settings,
                                              isContentVisible: $isContentVisible))
         .preferredColorScheme(engine.settings.preferredColorScheme)
@@ -66,7 +74,7 @@ struct OnboardingView: View {
                 .padding(.top, 18)
                 .padding(.bottom, 10)
 
-            Divider()
+            DS.hairline.frame(height: 1)
 
             // Each step is its own small view; the wizard is a plain switch.
             // `.id(step)` makes SwiftUI treat every step as a distinct view so
@@ -98,7 +106,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
 
-            Divider()
+            DS.hairline.frame(height: 1)
 
             bottomBar
                 .padding(.horizontal, 20)
@@ -159,7 +167,7 @@ private struct ProgressDots: View {
         HStack(spacing: 8) {
             ForEach(0..<total, id: \.self) { i in
                 Capsule()
-                    .fill(i == current ? Color.accentColor : Color.secondary.opacity(0.3))
+                    .fill(i == current ? DS.Accent.cpu : DS.Ink.tertiary.opacity(0.35))
                     .frame(width: i == current ? 18 : 7, height: 7)
             }
         }
@@ -173,10 +181,11 @@ private struct StepHeader: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.system(.title3, design: .rounded).weight(.semibold))
+                .foregroundStyle(DS.Ink.primary)
             Text(subtitle)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -184,11 +193,8 @@ private struct StepHeader: View {
 
 private func featureRow(icon: String, color: Color, text: String) -> some View {
     HStack(alignment: .top, spacing: 10) {
-        ZStack {
-            RoundedRectangle(cornerRadius: 7).fill(color.opacity(0.18)).frame(width: 24, height: 24)
-            Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
-        }
-        Text(text).font(.caption).foregroundStyle(.secondary)
+        DashIconChip(systemName: icon, color: color, size: 26)
+        Text(text).font(.caption).foregroundStyle(DS.Ink.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -222,13 +228,13 @@ private struct WelcomeStep: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                featureRow(icon: "rectangle.stack.fill", color: .blue,
+                featureRow(icon: "rectangle.stack.fill", color: DS.Accent.cpu,
                            text: String(localized: "Click the menu bar icon for a quick overview of CPU, memory, network, disk, and more"))
                 featureRow(icon: "macwindow", color: .indigo,
                            text: String(localized: "Open any card for a detailed window with history charts and process breakdowns"))
-                featureRow(icon: "menubar.rectangle", color: .purple,
+                featureRow(icon: "menubar.rectangle", color: DS.Accent.memory,
                            text: String(localized: "Choose which metrics show in the menu bar, and whether as text or a live graph"))
-                featureRow(icon: "bell.badge.fill", color: .orange,
+                featureRow(icon: "bell.badge.fill", color: DS.Severity.elevated,
                            text: String(localized: "Get notified when CPU, memory, disk space, or temperature cross a threshold you set"))
             }
 
@@ -250,13 +256,14 @@ private struct MenuBarStep: View {
 
             VStack(spacing: 0) {
                 ForEach(Array(settings.menuBarOrder.enumerated()), id: \.element) { i, metric in
-                    if i > 0 { Divider() }
+                    if i > 0 { DS.hairline.frame(height: 1) }
                     metricToggle(metric)
                         .padding(.horizontal, 12)
                         .frame(height: 44)
                 }
             }
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(DS.Surface.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1))
 
             Text(String(localized: "Live preview"))
                 .font(.caption.weight(.semibold))
@@ -459,7 +466,8 @@ private struct PermissionsStep: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .background(DS.Surface.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1))
 
             HStack {
                 Label(String(localized: "Launch at login"), systemImage: "power")

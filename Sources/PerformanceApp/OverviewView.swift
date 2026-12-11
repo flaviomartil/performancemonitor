@@ -19,8 +19,9 @@ struct OverviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(String(localized: "System Overview"))
-                .font(.title3.weight(.semibold))
-                .padding(.top, 12)
+                .font(.system(.title3, design: .rounded).weight(.semibold))
+                .foregroundStyle(DS.Ink.primary)
+                .padding(.top, 14)
                 .padding(.horizontal, 14)
 
             VerdictBanner(engine: engine, alerts: engine.alerts, openPanel: openDetail)
@@ -41,7 +42,7 @@ struct OverviewView: View {
             }
             .padding(.horizontal, 14)
 
-            Divider().padding(.horizontal, 14)
+            Rectangle().fill(DS.hairline).frame(height: 1).padding(.horizontal, 14)
 
             HStack {
                 Button {
@@ -53,26 +54,26 @@ struct OverviewView: View {
                 } label: {
                     Label(String(localized: "Settings"), systemImage: "gearshape")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashPillButtonStyle())
                 Spacer()
                 Button {
                     engine.floatingDashboard?.toggle()
                 } label: {
                     Label(String(localized: "Floating panel"), systemImage: "macwindow.on.rectangle")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashPillButtonStyle())
                 .help(String(localized: "A small always-on-top readout, visible over full-screen apps"))
                 Spacer()
                 Button { NSApplication.shared.terminate(nil) } label: {
                     Label(String(localized: "Quit"), systemImage: "power")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DashPillButtonStyle())
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 10)
         }
         .frame(width: 380)
-        .background(.regularMaterial)
+        .background(DS.Surface.background)
     }
 
 
@@ -82,7 +83,7 @@ struct OverviewView: View {
         case .cpu:
             OverviewCard(
                 title: String(localized: "CPU"), icon: MetricsEngine.Panel.cpu.icon, color: MetricTheme.cpu,
-                valueText: String(format: "%.0f%%", engine.cpuUsagePercent),
+                heroText: String(format: "%.0f", engine.cpuUsagePercent), heroUnit: "%",
                 history: engine.cpuHistory, unit: "%", fixedMax: 100,
                 percentValue: engine.cpuUsagePercent,
                 style: $cpuStyle, allowGauge: true
@@ -90,7 +91,8 @@ struct OverviewView: View {
         case .memory:
             OverviewCard(
                 title: String(localized: "Memory"), icon: MetricsEngine.Panel.memory.icon, color: MetricTheme.memory,
-                valueText: String(format: "%.1f / %.0f GB", engine.memoryUsedGB, engine.memoryTotalGB),
+                heroText: String(format: "%.1f", engine.memoryUsedGB),
+                heroUnit: String(format: String(localized: "/ %.0f GB"), engine.memoryTotalGB),
                 history: engine.memoryHistory, unit: "GB", fixedMax: max(engine.memoryTotalGB, 1),
                 percentValue: engine.memoryTotalGB > 0 ? (engine.memoryUsedGB / engine.memoryTotalGB) * 100 : 0,
                 style: $memoryStyle, allowGauge: true
@@ -163,7 +165,7 @@ enum CardChartStyle: String, CaseIterable, Identifiable {
 }
 
 // Fixed height shared by every grid card so all rows look uniform.
-private let cardHeight: CGFloat = 120
+private let cardHeight: CGFloat = 138
 
 // MARK: - Generic overview card
 
@@ -171,7 +173,8 @@ private struct OverviewCard: View {
     let title: String
     let icon: String
     let color: Color
-    let valueText: String
+    let heroText: String
+    let heroUnit: String?
     let history: [Double]
     let unit: String
     let fixedMax: Double?
@@ -186,49 +189,61 @@ private struct OverviewCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                cardIcon(icon, color: color)
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Menu {
-                    ForEach(availableStyles) { s in
-                        Button { style = s } label: {
-                            Label(s.label, systemImage: s.systemImage)
+        DashCard(accent: color, height: cardHeight) {
+            VStack(alignment: .leading, spacing: 6) {
+                CardHeader(icon: icon, title: title, color: color) {
+                    Menu {
+                        ForEach(availableStyles) { s in
+                            Button { style = s } label: {
+                                Label(s.label, systemImage: s.systemImage)
+                            }
                         }
+                    } label: {
+                        Image(systemName: style.systemImage).font(.system(size: 10)).foregroundStyle(DS.Ink.tertiary)
                     }
-                } label: {
-                    Image(systemName: style.systemImage).font(.system(size: 10)).foregroundStyle(.secondary)
+                    .menuStyle(.borderlessButton)
+                    .frame(width: 16)
                 }
-                .menuStyle(.borderlessButton)
-                .frame(width: 16)
-            }
-            VStack(spacing: 6) {
                 if style == .gauge, let percent = percentValue {
                     HStack {
                         Spacer()
-                        RingGaugeView(value: percent, color: color)
+                        GlowRing(value: percent, color: color, lineWidth: 7, size: 68)
                         Spacer()
                     }
-                    .frame(height: 66)
+                    .frame(maxHeight: .infinity)
                 } else {
-                    Text(valueText)
-                        .font(.system(.body, design: .rounded))
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    MetricChart(values: history, unit: unit, fixedMax: fixedMax, showAxes: false, color: color, style: .area, accessibilityDescription: String(format: String(localized: "%@ history"), title), valueFormatter: valueFormatter)
-                        .frame(height: 46)
+                    HeroValue(heroText, unit: heroUnit, color: color)
+                    GlowSparkline(values: history, color: color, fixedMax: fixedMax,
+                                  accessibilityDescription: String(format: String(localized: "%@ history"), title),
+                                  valueFormatter: valueFormatter)
+                        .frame(maxHeight: .infinity)
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .topLeading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(color.opacity(0.15), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
+    }
+}
+
+/// Icon chip, title and an optional trailing control: the top row of every card.
+private struct CardHeader<Trailing: View>: View {
+    let icon: String
+    let title: String
+    let color: Color
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 7) {
+            DashIconChip(systemName: icon, color: color, size: 22)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(DS.Ink.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .layoutPriority(1)
+            Spacer(minLength: 4)
+            trailing()
+        }
     }
 }
 
@@ -241,45 +256,44 @@ private struct ThermalCard: View {
     let batteryTemp: Double?
     let action: () -> Void
 
+    private var hottest: Double? { [cpuTemp, gpuTemp, batteryTemp].compactMap { $0 }.max() }
+
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    cardIcon("thermometer.medium", color: state.color)
-                    Text(String(localized: "Thermal")).font(.caption).foregroundStyle(.secondary)
+            DashCard(accent: state.color, height: cardHeight) {
+                VStack(alignment: .leading, spacing: 6) {
+                    CardHeader(icon: "thermometer.medium", title: String(localized: "Thermal"), color: state.color) { EmptyView() }
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let top = hottest {
+                            HeroValue(String(format: "%.0f", top), unit: "°C", color: tempColor(top))
+                        }
+                        Spacer(minLength: 2)
+                        // The state word is the card's only non-colour severity signal,
+                        // so it gets its own room rather than competing with the title.
+                        HStack(spacing: 4) {
+                            Circle().fill(state.color).frame(width: 6, height: 6).accessibilityHidden(true)
+                            Text(state.label).font(.caption2).foregroundStyle(DS.Ink.secondary)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let t = cpuTemp { tempRow("cpu", String(localized: "CPU"), t) }
+                        if let t = gpuTemp { tempRow("cube.transparent", String(localized: "GPU"), t) }
+                        if let t = batteryTemp { tempRow("battery.75percent", String(localized: "Bat"), t) }
+                    }
+                    Spacer(minLength: 0)
                 }
-                VStack(alignment: .center, spacing: 4) {
-                    if let t = cpuTemp {
-                        tempRow("cpu", String(localized: "CPU"), t)
-                    }
-                    if let t = gpuTemp {
-                        tempRow("cube.transparent", String(localized: "GPU"), t)
-                    }
-                    if let t = batteryTemp {
-                        tempRow("battery.75percent", String(localized: "Bat"), t)
-                    }
-                    HStack(spacing: 4) {
-                        Circle().fill(state.color).frame(width: 7, height: 7).accessibilityHidden(true)
-                        Text(state.label).font(.caption2).foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 1)
-                }
-                .frame(maxWidth: .infinity, alignment: .center)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .topLeading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(state.color.opacity(0.15), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashPressStyle())
     }
 
     private func tempColor(_ celsius: Double) -> Color {
         switch celsius {
-        case ..<60:  return .green
-        case ..<80:  return .yellow
-        case ..<95:  return .orange
-        default:     return .red
+        case ..<60:  return DS.Severity.good
+        case ..<80:  return DS.Severity.caution
+        case ..<95:  return DS.Severity.elevated
+        default:     return DS.Severity.critical
         }
     }
 
@@ -298,16 +312,17 @@ private struct ThermalCard: View {
         let color = tempColor(celsius)
         return HStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(color)
-                .frame(width: 14)
+                .frame(width: 12)
             Text(label)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
-                .frame(width: 22, alignment: .leading)
+                .foregroundStyle(DS.Ink.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
             Text(String(format: "%.0f°C", celsius))
-                .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(color)
+                .font(.caption2.monospacedDigit().weight(.semibold))
+                .foregroundStyle(DS.Ink.primary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -322,46 +337,42 @@ private struct DiskCard: View {
     @Binding var style: CardChartStyle
     let action: () -> Void
 
-    private let readColor  = Color.indigo
-    private let writeColor = Color.purple
+    private let readColor  = DS.Accent.disk
+    private let writeColor = DS.Accent.diskWrite
 
     private var usedPercent: Double {
         engine.diskTotalGB > 0 ? ((engine.diskTotalGB - engine.diskFreeGB) / engine.diskTotalGB) * 100 : 0
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                cardIcon(MetricsEngine.Panel.disk.icon, color: readColor)
-                Text(String(localized: "Disk")).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Menu {
-                    ForEach(CardChartStyle.allCases) { s in
-                        Button { style = s } label: {
-                            Label(s.label, systemImage: s.systemImage)
-                        }
-                    }
-                } label: {
-                    Image(systemName: style.systemImage).font(.system(size: 10)).foregroundStyle(.secondary)
-                }
-                .menuStyle(.borderlessButton)
-                .frame(width: 16)
-            }
+        DashCard(accent: readColor, height: cardHeight) {
             VStack(alignment: .leading, spacing: 6) {
+                CardHeader(icon: MetricsEngine.Panel.disk.icon, title: String(localized: "Disk"), color: readColor) {
+                    Menu {
+                        ForEach(CardChartStyle.allCases) { s in
+                            Button { style = s } label: {
+                                Label(s.label, systemImage: s.systemImage)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: style.systemImage).font(.system(size: 10)).foregroundStyle(DS.Ink.tertiary)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .frame(width: 16)
+                }
                 if style == .gauge {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(String(format: "%.0f GB", engine.diskFreeGB))
-                                .font(.system(.body, design: .rounded)).fontWeight(.semibold)
+                            HeroValue(String(format: "%.0f", engine.diskFreeGB), unit: "GB", color: readColor, size: 22)
                             Text(String(format: String(localized: "free of %ld GB"), Int(engine.diskTotalGB)))
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.caption2).foregroundStyle(DS.Ink.secondary).lineLimit(1)
                         }
                         Spacer()
-                        RingGaugeView(value: usedPercent, color: readColor)
+                        GlowRing(value: usedPercent, color: readColor, lineWidth: 7, size: 64)
                     }
                     .frame(maxHeight: .infinity)
                 } else {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         speedLabel("R", engine.diskReadKBps,  readColor)
                         speedLabel("W", engine.diskWriteKBps, writeColor)
                     }
@@ -371,22 +382,21 @@ private struct DiskCard: View {
                         readColor:    readColor,
                         writeColor:   writeColor
                     )
-                    .frame(height: 46)
+                    .frame(maxHeight: .infinity)
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .topLeading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(readColor.opacity(0.15), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
     }
 
     private func speedLabel(_ label: String, _ kbps: Double, _ color: Color) -> some View {
-        HStack(spacing: 3) {
-            Text(label).font(.caption2).foregroundStyle(.secondary)
-            Text(formatSpeedCompact(kbps)).font(.caption2.monospacedDigit()).foregroundStyle(color)
+        HStack(spacing: 4) {
+            Text(label).font(.caption2.weight(.bold)).foregroundStyle(color)
+            Text(formatSpeedCompact(kbps))
+                .font(.system(.caption, design: .rounded).monospacedDigit().weight(.semibold))
+                .foregroundStyle(DS.Ink.primary)
+                .lineLimit(1)
         }
     }
 }
@@ -402,7 +412,7 @@ private struct DiskButterflyChart: View {
     var body: some View {
         VStack(spacing: 0) {
             MetricChart(values: readHistory, fixedMax: sharedMax, showAxes: false, fillFrame: true, color: readColor, style: .area, accessibilityDescription: String(localized: "Disk read speed history"), valueFormatter: formatSpeedCompact)
-            Color.primary.opacity(0.25).frame(height: 1)
+            DS.hairline.frame(height: 1)
             MetricChart(values: writeHistory, fixedMax: sharedMax, showAxes: false, fillFrame: true, color: writeColor, style: .area, accessibilityDescription: String(localized: "Disk write speed history"), valueFormatter: formatSpeedCompact)
                 .scaleEffect(y: -1)
         }
@@ -420,10 +430,10 @@ private struct BatteryCard: View {
     let action: () -> Void
 
     private var color: Color {
-        if isCharging { return .green }
-        if percent < 20 { return .red }
-        if percent < 50 { return .orange }
-        return .green
+        if isCharging { return DS.Accent.battery }
+        if percent < 20 { return DS.Severity.critical }
+        if percent < 50 { return DS.Severity.elevated }
+        return DS.Accent.battery
     }
 
     // Only the number's colour flags a low battery today — say it in words too.
@@ -458,33 +468,29 @@ private struct BatteryCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    cardIcon(isCharging ? "battery.100percent.bolt" : "battery.75percent", color: color)
-                    Text(String(localized: "Battery")).font(.caption).foregroundStyle(.secondary)
-                }
-                VStack(spacing: 2) {
-                    Text(String(format: "%ld%%", percent))
-                        .font(.system(.body, design: .rounded)).fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, alignment: .center)
+            DashCard(accent: color, height: cardHeight) {
+                VStack(alignment: .leading, spacing: 6) {
+                    CardHeader(icon: isCharging ? "battery.100percent.bolt" : "battery.75percent",
+                               title: String(localized: "Battery"), color: color) { EmptyView() }
+                    HeroValue(String(format: "%ld", percent), unit: "%", color: color)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(String(localized: "Battery"))
                         .accessibilityValue(batteryAccessibilityValue)
+                    DashBar(fraction: Double(percent) / 100, color: color)
                     Text(isCharging ? String(localized: "Charging") : String(localized: "On Battery"))
-                        .font(.caption2).fontWeight(.medium)
-                        .foregroundStyle(isCharging ? .green : .secondary)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(isCharging ? DS.Accent.battery : DS.Ink.secondary)
+                        .lineLimit(1)
                     if let detail = detailText {
                         Text(detail)
-                            .font(.caption2).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.8)
                     }
+                    Spacer(minLength: 0)
                 }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .topLeading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(color.opacity(0.15), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DashPressStyle())
     }
 }
 
@@ -518,69 +524,61 @@ private struct GPUCard: View {
 
     @State private var style: GPUCardStyle = .area
 
+    private let color = DS.Accent.gpu
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                cardIcon("cube.transparent", color: .cyan)
-                Text(String(localized: "GPU & Displays")).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Menu {
-                    ForEach(GPUCardStyle.allCases) { s in
-                        Button { style = s } label: { Label(s.label, systemImage: s.systemImage) }
+        DashCard(accent: color, height: cardHeight) {
+            VStack(alignment: .leading, spacing: 6) {
+                CardHeader(icon: "cube.transparent", title: String(localized: "GPU & Displays"), color: color) {
+                    Menu {
+                        ForEach(GPUCardStyle.allCases) { s in
+                            Button { style = s } label: { Label(s.label, systemImage: s.systemImage) }
+                        }
+                    } label: {
+                        Image(systemName: style.systemImage).font(.system(size: 10)).foregroundStyle(DS.Ink.tertiary)
                     }
-                } label: {
-                    Image(systemName: style.systemImage).font(.system(size: 10)).foregroundStyle(.secondary)
+                    .menuStyle(.borderlessButton)
+                    .frame(width: 16)
                 }
-                .menuStyle(.borderlessButton)
-                .frame(width: 16)
-            }
-            VStack(spacing: 4) {
                 switch style {
                 case .area:
-                    Text(String(format: "%.0f%%", usagePercent))
-                        .font(.system(.body, design: .rounded)).fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                    MetricChart(values: history, unit: "%", fixedMax: 100,
-                                showAxes: false, color: .cyan, style: .area,
-                                accessibilityDescription: String(localized: "GPU usage history")) { String(format: "%.0f%%", $0) }
-                        .frame(height: 46)
+                    HeroValue(String(format: "%.0f", usagePercent), unit: "%", color: color)
+                    GlowSparkline(values: history, color: color, fixedMax: 100,
+                                  accessibilityDescription: String(localized: "GPU usage history"),
+                                  valueFormatter: { String(format: "%.0f%%", $0) })
+                        .frame(maxHeight: .infinity)
                 case .gauge:
                     HStack {
                         Spacer()
-                        RingGaugeView(value: usagePercent, color: .cyan)
+                        GlowRing(value: usagePercent, color: color, lineWidth: 7, size: 68)
                         Spacer()
                     }
-                    .frame(height: 66)
+                    .frame(maxHeight: .infinity)
                 case .info:
                     Text(name)
                         .font(.system(.callout, design: .rounded)).fontWeight(.semibold)
+                        .foregroundStyle(DS.Ink.primary)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, alignment: .center)
                     if displays.isEmpty {
                         Text(String(localized: "No display info"))
-                            .font(.caption2).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
                     } else {
                         ForEach(displays) { d in
                             HStack(spacing: 4) {
                                 Image(systemName: d.isMain ? "display" : "display.2")
-                                    .font(.caption2).foregroundStyle(.cyan)
+                                    .font(.caption2).foregroundStyle(color)
                                 Text(d.name)
-                                    .font(.caption2).lineLimit(1).foregroundStyle(.secondary)
+                                    .font(.caption2).lineLimit(1).foregroundStyle(DS.Ink.secondary)
                                 if d.isMain {
-                                    Text(String(localized: "main")).font(.caption2).foregroundStyle(.cyan.opacity(0.7))
+                                    Text(String(localized: "main")).font(.caption2).foregroundStyle(color.opacity(0.8))
                                 }
                             }
-                            .frame(maxWidth: .infinity, alignment: .center)
                         }
                     }
+                    Spacer(minLength: 0)
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, minHeight: cardHeight, maxHeight: cardHeight, alignment: .topLeading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.cyan.opacity(0.15), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
     }
@@ -593,15 +591,16 @@ private struct NetworkOverviewCard: View {
     let action: () -> Void
 
     var body: some View {
+        DashCard(accent: MetricTheme.networkDown) {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                cardIcon(MetricsEngine.Panel.network.icon, color: MetricTheme.networkDown)
-                Text(String(localized: "Network")).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 7) {
+                DashIconChip(systemName: MetricsEngine.Panel.network.icon, color: MetricTheme.networkDown, size: 22)
+                Text(String(localized: "Network")).font(.caption.weight(.medium)).foregroundStyle(DS.Ink.secondary)
                 Image(systemName: engine.isVPNActive ? "lock.shield.fill" : "lock.shield")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(engine.isVPNActive
-                        ? (engine.vpnIsFortiClient ? Color.blue : Color.green)
-                        : Color.secondary)
+                        ? (engine.vpnIsFortiClient ? DS.Accent.cpu : DS.Severity.good)
+                        : DS.Ink.tertiary)
                     .accessibilityLabel(engine.isVPNActive
                         ? (engine.vpnIsFortiClient ? String(localized: "VPN active, FortiClient") : String(localized: "VPN active"))
                         : String(localized: "VPN inactive"))
@@ -611,7 +610,7 @@ private struct NetworkOverviewCard: View {
                     if visibleIfaces.isEmpty && engine.isConnected {
                         Image(systemName: "network")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(DS.Severity.good)
                             .accessibilityLabel(String(localized: "Connected"))
                     } else {
                         ForEach(visibleIfaces) { iface in
@@ -619,7 +618,7 @@ private struct NetworkOverviewCard: View {
                             let ifaceLabel = isHotspot ? String(localized: "Personal Hotspot") : iface.displayName
                             Image(systemName: isHotspot ? "personalhotspot" : iface.icon)
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(iface.isPrimary ? Color.green : Color.primary)
+                                .foregroundStyle(iface.isPrimary ? DS.Severity.good : DS.Ink.secondary)
                                 .accessibilityLabel(iface.isPrimary
                                     ? String(format: String(localized: "%@, primary connection"), ifaceLabel)
                                     : ifaceLabel)
@@ -635,13 +634,13 @@ private struct NetworkOverviewCard: View {
                         .foregroundStyle(MetricTheme.networkUp)
                 }
                 Circle()
-                    .fill(engine.isConnected ? Color.green : Color.red)
+                    .fill(engine.isConnected ? DS.Severity.good : DS.Severity.critical)
                     .frame(width: 7, height: 7)
                     .accessibilityLabel(engine.isConnected ? String(localized: "Connected") : String(localized: "Disconnected"))
-                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(DS.Ink.tertiary)
             }
 
-            Divider()
+            DS.hairline.frame(height: 1)
 
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -650,7 +649,7 @@ private struct NetworkOverviewCard: View {
                     } else {
                         ForEach(engine.localInterfaces) { iface in
                             CopyableIPRow(icon: iface.icon, label: iface.displayName, value: iface.address,
-                                          iconColor: iface.isPrimary ? .green : .secondary)
+                                          iconColor: iface.isPrimary ? DS.Severity.good : DS.Ink.secondary)
                         }
                     }
                     CopyableIPRow(icon: "globe", label: String(localized: "Public IP"), value: engine.publicIP ?? String(localized: "Looking up…"))
@@ -661,10 +660,7 @@ private struct NetworkOverviewCard: View {
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(MetricTheme.networkDown.opacity(0.15), lineWidth: 1))
+        }
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
     }
@@ -679,22 +675,23 @@ struct BluetoothOverviewCard: View {
     private var connected: [BluetoothDevice] { devices.filter { $0.isConnected } }
 
     var body: some View {
+        DashCard(accent: DS.Accent.bluetooth) {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                cardIcon("dot.radiowaves.left.and.right", color: .blue)
-                Text(String(localized: "Bluetooth")).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 7) {
+                DashIconChip(systemName: "dot.radiowaves.left.and.right", color: DS.Accent.bluetooth, size: 22)
+                Text(String(localized: "Bluetooth")).font(.caption.weight(.medium)).foregroundStyle(DS.Ink.secondary)
                 Spacer()
-                Text(String(format: String(localized: "%ld connected"), connected.count)).font(.caption2).foregroundStyle(.secondary)
-                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                Text(String(format: String(localized: "%ld connected"), connected.count)).font(.caption2).foregroundStyle(DS.Ink.secondary)
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(DS.Ink.tertiary)
             }
 
             if connected.isEmpty {
-                Text(String(localized: "No devices connected")).font(.caption).foregroundStyle(.secondary)
+                Text(String(localized: "No devices connected")).font(.caption).foregroundStyle(DS.Ink.secondary)
             } else {
                 ForEach(connected) { device in
                     HStack(spacing: 8) {
-                        Image(systemName: device.icon).font(.system(size: 12)).foregroundStyle(.blue).frame(width: 16)
-                        Text(device.name).font(.caption).lineLimit(1)
+                        Image(systemName: device.icon).font(.system(size: 12)).foregroundStyle(DS.Accent.bluetooth).frame(width: 16)
+                        Text(device.name).font(.caption).foregroundStyle(DS.Ink.primary).lineLimit(1)
                         Spacer()
                         if device.batteryLeft != nil || device.batteryRight != nil || device.batteryCase != nil {
                             HStack(spacing: 4) {
@@ -704,8 +701,8 @@ struct BluetoothOverviewCard: View {
                             }
                         } else if let pct = device.batteryPercent {
                             HStack(spacing: 3) {
-                                Image(systemName: batterySystemImage(pct)).font(.caption2).foregroundStyle(pct < 20 ? .red : pct < 40 ? .orange : .green)
-                                Text(String(format: "%ld%%", pct)).font(.caption.monospacedDigit()).foregroundStyle(pct < 20 ? .red : .secondary)
+                                Image(systemName: batterySystemImage(pct)).font(.caption2).foregroundStyle(pct < 20 ? DS.Severity.critical : pct < 40 ? DS.Severity.elevated : DS.Severity.good)
+                                Text(String(format: "%ld%%", pct)).font(.caption.monospacedDigit()).foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(String(localized: "Battery"))
@@ -715,44 +712,9 @@ struct BluetoothOverviewCard: View {
                 }
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.blue.opacity(0.15), lineWidth: 1))
+        }
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
     }
 
-}
-
-// MARK: - Ring gauge
-
-struct RingGaugeView: View {
-    let value: Double   // 0–100
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(color.opacity(0.15), lineWidth: 8)
-            Circle()
-                .trim(from: 0, to: CGFloat(min(max(value / 100.0, 0), 1)))
-                .stroke(color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.4), value: value)
-            Text(String(format: "%.0f%%", value))
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(color)
-        }
-        .frame(width: 60, height: 60)
-    }
-}
-
-// MARK: - Shared icon helper
-
-private func cardIcon(_ name: String, color: Color) -> some View {
-    ZStack {
-        RoundedRectangle(cornerRadius: 7).fill(color.opacity(0.18)).frame(width: 22, height: 22)
-        Image(systemName: name).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
-    }
 }

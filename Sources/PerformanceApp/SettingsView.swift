@@ -67,7 +67,7 @@ struct SettingsView: View {
                 .tabItem { Label(String(localized: "About"), systemImage: "info.circle.fill") }
         }
         .frame(width: 560)
-        .background(.regularMaterial)
+        .background(DS.Surface.background)
         .modifier(SettingsWindowModifier(settings: engine.settings))
         .transaction { $0.animation = nil }
     }
@@ -130,7 +130,7 @@ private struct GeneralTab: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SettingsSection(icon: "gearshape.fill", title: String(localized: "General"), color: .gray) {
+            SettingsSection(icon: "gearshape.fill", title: String(localized: "General"), color: DS.Ink.secondary) {
                 SettingsRow(label: String(localized: "Refresh interval")) {
                     HStack(spacing: 8) {
                         Slider(value: $settings.refreshInterval, in: 0.5...5.0, step: 0.5)
@@ -140,7 +140,7 @@ private struct GeneralTab: View {
                             .frame(width: 36)
                     }
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Appearance")) {
                     Picker("", selection: $settings.appAppearance) {
                         ForEach(AppAppearance.allCases) { a in
@@ -151,7 +151,7 @@ private struct GeneralTab: View {
                     .pickerStyle(.segmented)
                     .frame(width: 160)
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Language")) {
                     Picker("", selection: $settings.appLanguage) {
                         ForEach(AppLanguage.allCases) { lang in
@@ -174,11 +174,11 @@ private struct GeneralTab: View {
                     }
                     .padding(.top, 2)
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Show in Dock")) {
                     Toggle("", isOn: $settings.showInDock).labelsHidden()
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Launch at login")) {
                     Toggle("", isOn: $launchAtLogin)
                         .labelsHidden()
@@ -192,7 +192,7 @@ private struct GeneralTab: View {
                             }
                         }
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Open / close popover")) {
                     Text(ExtraMenuBarController.shortcutDisplay)
                         .font(.system(.callout, design: .monospaced))
@@ -200,7 +200,7 @@ private struct GeneralTab: View {
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Crash Reports")) {
                     Button(String(localized: "Open Crash Reports Folder")) {
                         let dir = CrashReporter.reportsDirectory
@@ -212,7 +212,7 @@ private struct GeneralTab: View {
                 }
             }
 
-            SettingsSection(icon: "list.number", title: String(localized: "Processes"), color: .blue) {
+            SettingsSection(icon: "list.number", title: String(localized: "Processes"), color: DS.Accent.cpu) {
                 SettingsRow(label: String(localized: "Top processes shown")) {
                     Stepper(value: $settings.topProcessCount, in: 3...15) {
                         Text("\(settings.topProcessCount)")
@@ -289,7 +289,8 @@ private struct MenuBarTab: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 14).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).fill(DS.Surface.card)
+                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1))
                 ForEach(Array(settings.menuBarOrder.enumerated()), id: \.element) { i, metric in
                     let isMe = dragging == metric
                     HStack(spacing: 0) {
@@ -471,7 +472,7 @@ private struct UpdatesTab: View {
             if !updater.notificationsEnabled {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "bell.slash.fill").foregroundStyle(.orange)
+                        Image(systemName: "bell.slash.fill").foregroundStyle(DS.Severity.elevated)
                         Text(String(localized: "Update notifications are disabled. Enable them in System Settings → Notifications → Performance Monitor."))
                             .font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -485,11 +486,11 @@ private struct UpdatesTab: View {
                     }
                 }
                 .padding(10)
-                .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.orange.opacity(0.2), lineWidth: 1))
+                .background(DS.Severity.elevated.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.Severity.elevated.opacity(0.3), lineWidth: 1))
             }
 
-            SettingsSection(icon: "arrow.down.circle.fill", title: String(localized: "Updates"), color: .blue) {
+            SettingsSection(icon: "arrow.down.circle.fill", title: String(localized: "Updates"), color: DS.Accent.cpu) {
                 SettingsRow(label: String(localized: "Current version")) {
                     HStack(spacing: 6) {
                         Text(updater.currentVersion)
@@ -499,18 +500,18 @@ private struct UpdatesTab: View {
                             Text(String(localized: "Beta channel"))
                                 .font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(.orange.opacity(0.15), in: Capsule())
-                                .foregroundStyle(.orange)
+                                .background(DS.Severity.elevated.opacity(0.16), in: Capsule())
+                                .foregroundStyle(DS.Severity.elevated)
                         }
                     }
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 statusContent
                 // The opt-in only makes sense on a stable build — an actual
                 // beta build is already on the beta channel via its
                 // Info.plist and shows the "Beta channel" badge above instead.
                 if updater.channel != .beta {
-                    Divider().padding(.vertical, 4)
+                    SettingsDivider()
                     SettingsRow(label: String(localized: "Also receive beta updates")) {
                         Toggle("", isOn: $settings.betaUpdatesOptIn).labelsHidden()
                     }
@@ -562,7 +563,7 @@ private struct UpdatesTab: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "arrow.uturn.backward.circle")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(DS.Accent.cpu)
                     Text(String(format: String(localized: "You're currently on a beta version (%@). You can switch back to the latest stable release now."), updater.currentVersion))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -602,8 +603,8 @@ private struct UpdatesTab: View {
                     .font(.caption2).foregroundStyle(.tertiary)
             }
             .padding(10)
-            .background(.blue.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.blue.opacity(0.2), lineWidth: 1))
+            .background(DS.Accent.cpu.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.Accent.cpu.opacity(0.3), lineWidth: 1))
             .padding(.top, 2)
         }
     }
@@ -622,7 +623,7 @@ private struct UpdatesTab: View {
 
         case .upToDate:
             HStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.Severity.good)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "You're up to date")).font(.callout)
                     if let date = updater.lastChecked {
@@ -633,12 +634,12 @@ private struct UpdatesTab: View {
                 Spacer()
                 checkNowButton
             }.padding(.vertical, 3)
-            Divider().padding(.vertical, 4)
+            SettingsDivider()
             snoozePicker
 
         case .available(let version, let url):
             HStack(spacing: 8) {
-                Image(systemName: "arrow.down.circle.fill").foregroundStyle(.blue)
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(DS.Accent.cpu)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: String(localized: "v%@ is available"), version)).font(.callout)
                     Text(String(localized: "The app will quit and relaunch after installing."))
@@ -650,7 +651,7 @@ private struct UpdatesTab: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
             }.padding(.vertical, 3)
-            Divider().padding(.vertical, 4)
+            SettingsDivider()
             snoozePicker
 
         case .downloading:
@@ -670,7 +671,7 @@ private struct UpdatesTab: View {
 
         case .error(let message):
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(DS.Severity.elevated)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(message).font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -713,21 +714,21 @@ private struct AboutTab: View {
         VStack(spacing: 16) {
             header
 
-            SettingsSection(icon: "link", title: String(localized: "Links"), color: .blue) {
+            SettingsSection(icon: "link", title: String(localized: "Links"), color: DS.Accent.cpu) {
                 linkRow(String(localized: "Website"), systemImage: "globe",
                         url: "https://perfmon.knhome.nl")
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 linkRow(String(localized: "GitHub (Source Code)"), systemImage: "chevron.left.forwardslash.chevron.right",
                         url: "https://github.com/inequitas/performancemonitor")
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 linkRow(String(localized: "Report a Problem"), systemImage: "exclamationmark.bubble",
                         url: "https://github.com/inequitas/performancemonitor/issues")
             }
 
-            SettingsSection(icon: "heart.fill", title: String(localized: "Support"), color: .pink) {
+            SettingsSection(icon: "heart.fill", title: String(localized: "Support"), color: DS.Accent.diskWrite) {
                 linkRow(String(localized: "Sponsor on GitHub"), systemImage: "heart",
                         url: "https://github.com/sponsors/inequitas")
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 linkRow(String(localized: "Buy Me a Coffee (Ko-fi)"), systemImage: "cup.and.saucer",
                         url: "https://ko-fi.com/inequitas")
                 Text(String(localized: "Performance Monitor is free and always will be."))
@@ -736,7 +737,7 @@ private struct AboutTab: View {
                     .padding(.top, 4)
             }
 
-            SettingsSection(icon: "sparkles", title: String(localized: "Getting started"), color: .teal) {
+            SettingsSection(icon: "sparkles", title: String(localized: "Getting started"), color: DS.Accent.gpu) {
                 SettingsRow(label: String(localized: "Show the welcome tour again")) {
                     Button(String(localized: "Show Tour")) {
                         openWindow(id: "onboarding")
@@ -765,8 +766,8 @@ private struct AboutTab: View {
                     Text(String(localized: "Beta"))
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(.orange.opacity(0.15), in: Capsule())
-                        .foregroundStyle(.orange)
+                        .background(DS.Severity.elevated.opacity(0.16), in: Capsule())
+                        .foregroundStyle(DS.Severity.elevated)
                 }
             }
             Text(String(localized: "A lightweight, open-source system monitor for your Mac's menu bar."))
@@ -811,13 +812,13 @@ private struct MetricsTab: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SettingsSection(icon: "internaldrive", title: String(localized: "Disk"), color: .indigo) {
+            SettingsSection(icon: "internaldrive", title: String(localized: "Disk"), color: DS.Accent.disk) {
                 SettingsRow(label: String(localized: "Show removable volumes")) {
                     Toggle("", isOn: $settings.showRemovableVolumes).labelsHidden()
                 }
             }
 
-            SettingsSection(icon: "network", title: String(localized: "Network"), color: .green) {
+            SettingsSection(icon: "network", title: String(localized: "Network"), color: DS.Severity.good) {
                 SettingsRow(label: String(localized: "Show public IP")) {
                     Toggle("", isOn: $settings.publicIPEnabled).labelsHidden()
                 }
@@ -826,7 +827,7 @@ private struct MetricsTab: View {
                         .font(.caption2).foregroundStyle(.secondary).padding(.top, 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Ping server")) {
                     Picker("", selection: $settings.pingServer) {
                         ForEach(MetricsEngine.PingServer.allCases) { server in
@@ -863,7 +864,7 @@ private struct AlertsTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                SettingsSection(icon: "exclamationmark.triangle.fill", title: String(localized: "Overview warnings"), color: .orange) {
+                SettingsSection(icon: "exclamationmark.triangle.fill", title: String(localized: "Overview warnings"), color: DS.Severity.elevated) {
                     SettingsRow(label: String(localized: "Enable all alerts")) {
                         Toggle(String(localized: "Enable all alerts"), isOn: $alerts.allAlertsEnabled).labelsHidden()
                     }
@@ -876,12 +877,12 @@ private struct AlertsTab: View {
                     // control in this tab does, and the stored choices survive:
                     // they come back exactly as they were when it goes on again.
                     if alerts.allAlertsEnabled {
-                        Divider().padding(.vertical, 4)
+                        SettingsDivider()
                         SettingsRow(label: String(localized: "Show overview warnings")) {
                             Toggle(String(localized: "Show overview warnings"), isOn: $alerts.overviewWarningsEnabled).labelsHidden()
                         }
                         if alerts.overviewWarningsEnabled {
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             overviewWarning(.cpu, label: String(localized: "CPU"))
                             overviewWarning(.memory, label: String(localized: "Memory"))
                             overviewWarning(.disk, label: String(localized: "Disk"))
@@ -893,12 +894,12 @@ private struct AlertsTab: View {
                     }
                 }
                 if alerts.allAlertsEnabled {
-                    SettingsSection(icon: "bell.badge.fill", title: String(localized: "Alerts"), color: .orange) {
+                    SettingsSection(icon: "bell.badge.fill", title: String(localized: "Alerts"), color: DS.Severity.elevated) {
                         SettingsRow(label: String(localized: "Enable notifications")) {
                             Toggle("", isOn: $alerts.alertsEnabled).labelsHidden()
                         }
                         if alerts.alertsEnabled {
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             AlertMetricRow(
                                 icon: "cpu", label: String(localized: "CPU above"),
                                 color: MetricTheme.cpu,
@@ -906,7 +907,7 @@ private struct AlertsTab: View {
                                 value: $alerts.cpuThreshold,
                                 range: 50...100, step: 5, format: "%.0f%%"
                             )
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             AlertMetricRow(
                                 icon: "memorychip", label: String(localized: "Memory above"),
                                 color: MetricTheme.memory,
@@ -914,7 +915,7 @@ private struct AlertsTab: View {
                                 value: $alerts.memoryThresholdPercent,
                                 range: 50...100, step: 5, format: "%.0f%%"
                             )
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             AlertMetricRow(
                                 icon: "internaldrive", label: String(localized: "Disk free below"),
                                 color: MetricTheme.disk,
@@ -922,19 +923,19 @@ private struct AlertsTab: View {
                                 value: $alerts.diskFreeThresholdGB,
                                 range: 1...50, step: 1, format: "%.0f GB"
                             )
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             AlertMetricRow(
                                 icon: "cube.transparent", label: String(localized: "GPU above"),
-                                color: .cyan,
+                                color: DS.Accent.gpu,
                                 enabled: $alerts.gpuEnabled,
                                 value: $alerts.gpuThreshold,
                                 range: 50...100, step: 5, format: "%.0f%%"
                             )
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             SettingsRow(label: String(localized: "Thermal pressure")) {
                                 Toggle("", isOn: $alerts.thermalEnabled).labelsHidden()
                             }
-                            Divider().padding(.vertical, 4)
+                            SettingsDivider()
                             SettingsRow(label: String(localized: "Alert after exceeded for")) {
                                 Picker("", selection: $alerts.alertSustainSeconds) {
                                     Text(String(localized: "Off")).tag(0.0)
@@ -1123,11 +1124,11 @@ private struct HistoryTab: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SettingsSection(icon: "clock.arrow.circlepath", title: String(localized: "History"), color: .purple) {
+            SettingsSection(icon: "clock.arrow.circlepath", title: String(localized: "History"), color: DS.Accent.memory) {
                 SettingsRow(label: String(localized: "Save history to disk")) {
                     Toggle("", isOn: $settings.persistHistoryEnabled).labelsHidden()
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "History")) {
                     Button(String(localized: "Open History Window")) {
                         NSApp.setActivationPolicy(.regular)
@@ -1138,18 +1139,18 @@ private struct HistoryTab: View {
                     .controlSize(.small)
                 }
                 if settings.persistHistoryEnabled {
-                    Divider().padding(.vertical, 4)
+                    SettingsDivider()
                     SettingsRow(label: String(localized: "Export")) {
                         Button(String(localized: "Export CSV…")) { engine.exportHistoryCSV() }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                     }
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Send a weekly summary on Monday morning")) {
                     Toggle("", isOn: $settings.weeklyDigestEnabled).labelsHidden()
                 }
-                Divider().padding(.vertical, 4)
+                SettingsDivider()
                 SettingsRow(label: String(localized: "Write readings to a JSON file")) {
                     Toggle("", isOn: $settings.jsonSnapshotEnabled).labelsHidden()
                 }
@@ -1194,19 +1195,8 @@ private struct SettingsSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(color.opacity(0.18))
-                        .frame(width: 28, height: 28)
-                    Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(color)
-                        .symbolEffectsRemoved()
-                }
+            DashSectionHeader(icon: icon, title: title, color: color)
                 .transaction { $0.animation = nil }
-                Text(title).font(.headline)
-            }
 
             VStack(alignment: .leading, spacing: 0) {
                 content()
@@ -1214,9 +1204,20 @@ private struct SettingsSection<Content: View>: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                shape.fill(DS.Surface.card)
+                    .overlay(shape.strokeBorder(DS.hairline, lineWidth: 1))
+            }
         }
         .transaction { $0.animation = nil }
+    }
+}
+
+/// The hairline between rows inside a section.
+private struct SettingsDivider: View {
+    var body: some View {
+        DS.hairline.frame(height: 1).padding(.vertical, 4)
     }
 }
 

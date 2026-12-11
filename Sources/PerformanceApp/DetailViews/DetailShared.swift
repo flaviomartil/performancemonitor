@@ -65,7 +65,7 @@ struct DetailWindow: View {
         }
         .frame(width: detailWindowWidth, height: detailWindowHeight)
         .navigationTitle(kind.title)
-        .background(.regularMaterial)
+        .background(DS.Surface.background)
         .background(WindowFloatAccessor(kind: kind, engine: engine,
                                         isContentVisible: $isContentVisible))
         .preferredColorScheme(engine.settings.preferredColorScheme)
@@ -105,7 +105,7 @@ struct EarbudBatteryPill: View {
     var body: some View {
         HStack(spacing: 2) {
             Text(label).font(.caption2).foregroundStyle(.tertiary)
-            Text(String(format: "%ld%%", pct)).font(.caption2.monospacedDigit()).foregroundStyle(pct < 20 ? .red : .secondary)
+            Text(String(format: "%ld%%", pct)).font(.caption2.monospacedDigit()).foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -130,12 +130,43 @@ struct ChartStylePicker: View {
 }
 
 struct SectionCard<Content: View>: View {
+    let accent: Color
     let content: Content
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    /// `accent` tints the card's edge and corner wash; sections without one stay neutral.
+    init(accent: Color = DS.Ink.tertiary, @ViewBuilder content: () -> Content) {
+        self.accent = accent
+        self.content = content()
+    }
     var body: some View {
-        content
-            .padding(12)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+        DashCard(accent: accent, interactive: false) { content }
+    }
+}
+
+/// The title row of a detail window: icon chip, title, and an optional control.
+struct DetailHeader<Trailing: View>: View {
+    let icon: String
+    let title: String
+    let color: Color
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 10) {
+            DashIconChip(systemName: icon, color: color, size: 30)
+            Text(title)
+                .font(.system(.title2, design: .rounded).weight(.semibold))
+                .foregroundStyle(DS.Ink.primary)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension DetailHeader where Trailing == EmptyView {
+    init(icon: String, title: String, color: Color) {
+        self.init(icon: icon, title: title, color: color) { EmptyView() }
     }
 }
 
@@ -177,7 +208,7 @@ private struct GlossaryButton: View {
         Button { showing = true } label: {
             Image(systemName: entry.expectedHigh ? "checkmark.circle" : "questionmark.circle")
                 .font(.caption2)
-                .foregroundStyle(entry.expectedHigh ? AnyShapeStyle(Color.green.opacity(0.8)) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(entry.expectedHigh ? AnyShapeStyle(DS.Severity.good.opacity(0.85)) : AnyShapeStyle(.tertiary))
         }
         .buttonStyle(.plain)
         .help(entry.title)
@@ -196,7 +227,7 @@ private struct GlossaryButton: View {
                     Label(String(localized: "High usage is normal for this one."),
                           systemImage: "checkmark.circle")
                         .font(.caption2)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(DS.Severity.good)
                         .padding(.top, 2)
                 }
                 Text(processName)
@@ -403,9 +434,9 @@ struct WiFiSignalBars: View {
 
     private var color: Color {
         switch bars {
-        case 4, 3: return .green
-        case 2: return .orange
-        default: return .red
+        case 4, 3: return DS.Severity.good
+        case 2: return DS.Severity.elevated
+        default: return DS.Severity.critical
         }
     }
 
@@ -467,7 +498,7 @@ struct CopyableIPRow: View {
             } label: {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     .font(.caption2)
-                    .foregroundStyle(copied ? .green : .secondary)
+                    .foregroundStyle(copied ? DS.Severity.good : DS.Ink.secondary)
             }
             .buttonStyle(.plain)
         }

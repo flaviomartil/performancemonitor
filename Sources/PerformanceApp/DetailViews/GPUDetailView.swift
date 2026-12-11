@@ -18,9 +18,7 @@ struct GPUDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label(String(localized: "GPU & Displays"), systemImage: "cube.transparent")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.cyan)
+                DetailHeader(icon: "cube.transparent", title: String(localized: "GPU & Displays"), color: MetricTheme.gpu)
                 Spacer()
                 InfoButton(text: String(localized: "GPU utilization percentage is not available through any public macOS API on Apple Silicon. Apple's IOKit SMC interface blocks access to GPU load counters for user-space processes.\n\nThird-party tools that show GPU % use private, entitled APIs or kernel extensions that require special signing. The Metal information shown here (working set size, power mode) is the maximum available through the public API."))
             }
@@ -29,7 +27,7 @@ struct GPUDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(engine.gpuName)
                         .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(MetricTheme.gpu)
                     detailRow(String(localized: "Location"), engine.gpuLocation)
                     detailRow(String(localized: "Max working set"), String(format: "%.1f GB", engine.gpuRecommendedMemoryGB))
                     detailRow(String(localized: "Power mode"), engine.gpuIsLowPower ? String(localized: "Low power") : String(localized: "High performance"))
@@ -59,7 +57,7 @@ struct GPUDetailView: View {
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: displayIcon(info))
                                     .font(.system(size: 15))
-                                    .foregroundStyle(.cyan.opacity(0.8))
+                                    .foregroundStyle(MetricTheme.gpu.opacity(0.8))
                                     .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(info.name).font(.caption.weight(.medium))
@@ -82,16 +80,16 @@ struct GPUDetailView: View {
                                             .font(.caption2)
                                             .padding(.horizontal, 6)
                                             .padding(.vertical, 2)
-                                            .background(Color.cyan.opacity(0.15), in: Capsule())
-                                            .foregroundStyle(.cyan)
+                                            .background(MetricTheme.gpu.opacity(0.15), in: Capsule())
+                                            .foregroundStyle(MetricTheme.gpu)
                                     }
                                     if info.trueTone {
                                         Text("True Tone")
                                             .font(.caption2)
                                             .padding(.horizontal, 6)
                                             .padding(.vertical, 2)
-                                            .background(Color.yellow.opacity(0.15), in: Capsule())
-                                            .foregroundStyle(.yellow)
+                                            .background(DS.Severity.caution.opacity(0.15), in: Capsule())
+                                            .foregroundStyle(DS.Severity.caution)
                                     }
                                 }
                             }

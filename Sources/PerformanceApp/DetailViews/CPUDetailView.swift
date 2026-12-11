@@ -12,18 +12,14 @@ struct CPUDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label(String(localized: "CPU"), systemImage: MetricsEngine.Panel.cpu.icon)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(MetricTheme.cpu)
+                DetailHeader(icon: MetricsEngine.Panel.cpu.icon, title: String(localized: "CPU"), color: MetricTheme.cpu)
                 Spacer()
                 ChartStylePicker(style: $style)
             }
 
             SectionCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(String(format: "%.1f%%", engine.cpuUsagePercent))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .foregroundStyle(MetricTheme.cpu)
+                    HeroValue(String(format: "%.1f", engine.cpuUsagePercent), unit: "%", color: MetricTheme.cpu, size: 36)
                     MetricChart(values: engine.cpuHistory, unit: "%", fixedMax: 100, color: MetricTheme.cpu, style: style, accessibilityDescription: String(localized: "CPU usage history")) { String(format: "%.0f%%", $0) }
                         .frame(height: 110)
                     HStack(spacing: 16) {
@@ -59,9 +55,9 @@ struct CPUDetailView: View {
                                         return idx < engine.performanceCoreCount ? "P\(idx)" : "E\(idx - engine.performanceCoreCount)"
                                     }()
                                     Text(label).frame(width: 40, alignment: .leading).font(.caption)
-                                    ProgressView(value: usage, total: 100)
-                                        .tint(idx < engine.performanceCoreCount ? MetricTheme.cpu : MetricTheme.cpu.opacity(0.55))
-                                    Text(String(format: "%.0f%%", usage)).frame(width: 36).font(.caption)
+                                    DashBar(fraction: usage / 100,
+                                            color: idx < engine.performanceCoreCount ? MetricTheme.cpu : MetricTheme.cpu.opacity(0.6))
+                                    Text(String(format: "%.0f%%", usage)).frame(width: 36).font(.caption.monospacedDigit())
                                 }
                             }
                         }
@@ -83,6 +79,7 @@ struct CPUDetailView: View {
                             .accessibilityHidden(true)
                         Text(engine.thermalState.label)
                             .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundStyle(DS.Ink.primary)
                     }
                 }
             }

@@ -74,21 +74,19 @@ struct NetworkDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(String(localized: "Network"), systemImage: MetricsEngine.Panel.network.icon)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(MetricTheme.networkDown)
+            DetailHeader(icon: MetricsEngine.Panel.network.icon, title: String(localized: "Network"), color: MetricTheme.networkDown)
 
             SectionCard {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        Circle().fill(engine.isConnected ? Color.green : Color.red).frame(width: 9, height: 9)
+                        Circle().fill(engine.isConnected ? DS.Severity.good : DS.Severity.critical).frame(width: 9, height: 9)
                             .accessibilityHidden(true)
                         Text(engine.isConnected ? String(format: String(localized: "Connected — %@"), engine.connectionType) : String(localized: "No connection"))
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
                         if engine.isVPNActive {
                             Label(String(localized: "VPN"), systemImage: "lock.shield.fill")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.green)
+                                .foregroundStyle(DS.Severity.good)
                         }
                         Spacer()
                         InfoButton(text: String(localized: "Local IPs are read from the system network interfaces.\n\nVPN is detected by the presence of utun, ppp, or ipsec interfaces.\n\nPublic IP is fetched from api.ipify.org over HTTPS. Only your outbound request is sent — no other data. Refreshed every 5 minutes.\n\nConnectivity check is an HTTPS HEAD request to Apple's captive portal endpoint (captive.apple.com). This respects your system proxy settings. True ICMP ping requires root on macOS, so this is used instead."))
@@ -124,10 +122,10 @@ struct NetworkDetailView: View {
                         if let ms = engine.pingLatencyMs {
                             Text(String(format: "%.0f ms", ms))
                                 .font(.system(size: 16, weight: .bold, design: .rounded))
-                                .foregroundStyle(ms < 100 ? .green : ms < 300 ? .orange : .red)
+                                .foregroundStyle(ms < 100 ? DS.Severity.good : ms < 300 ? DS.Severity.elevated : DS.Severity.critical)
                                 .accessibilityValue(String(format: String(localized: "%ld milliseconds, %@"), Int(ms.rounded()), ms < 100 ? String(localized: "good") : ms < 300 ? String(localized: "fair") : String(localized: "poor")))
                         } else {
-                            Text(String(localized: "Timeout")).font(.caption).foregroundStyle(.red)
+                            Text(String(localized: "Timeout")).font(.caption).foregroundStyle(DS.Severity.critical)
                         }
                     }
                     MetricChart(values: engine.pingHistory, unit: "ms", showAxes: true, color: .teal, accessibilityDescription: String(localized: "Ping latency history")) { String(format: "%.0fms", $0) }
@@ -292,7 +290,7 @@ struct NetworkDetailView: View {
                 HStack(spacing: 8) {
                     Image(systemName: iface.icon)
                         .font(.caption2)
-                        .foregroundStyle(iface.isPrimary ? Color.green : Color.secondary)
+                        .foregroundStyle(iface.isPrimary ? DS.Severity.good : DS.Ink.secondary)
                         .frame(width: 14)
                         .accessibilityHidden(true)
                     Text(iface.displayName)
