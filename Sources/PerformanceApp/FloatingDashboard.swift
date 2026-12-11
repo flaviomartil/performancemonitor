@@ -150,8 +150,8 @@ private struct FloatingDashboardView: View {
         .padding(.vertical, 9)
         .padding(.horizontal, 11)
         .frame(width: 190, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 11))
-        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.10)))
+        .background(DS.Surface.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1))
         // The close button only appears on hover: a permanent one is one more
         // thing in the corner of your eye, and this panel exists to be ignored
         // until it is not.
@@ -162,7 +162,7 @@ private struct FloatingDashboardView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                 }
                 .buttonStyle(.plain)
                 .padding(5)
@@ -177,16 +177,16 @@ private struct FloatingDashboardView: View {
 
     private func row(_ icon: String, _ tint: Color, _ label: String, _ value: String) -> some View {
         HStack(spacing: 7) {
-            Image(systemName: icon)
-                .font(.system(size: 10))
-                .foregroundStyle(tint)
-                .frame(width: 13)
+            DashIconChip(systemName: icon, color: tint, size: 18)
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
+                .lineLimit(1)
             Spacer(minLength: 6)
             Text(value)
-                .font(.caption.monospacedDigit().weight(.medium))
+                .font(.system(.caption, design: .rounded).monospacedDigit().weight(.semibold))
+                .foregroundStyle(DS.Ink.primary)
+                .lineLimit(1)
         }
     }
 }
