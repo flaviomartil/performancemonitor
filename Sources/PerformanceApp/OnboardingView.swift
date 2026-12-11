@@ -15,6 +15,14 @@ enum OnboardingGate {
         "panelOrder", "showInDock", "menuBarOrder", "refreshInterval"
     ]
 
+    /// True when nothing on disk shows this person has used the app before.
+    /// Read-only: unlike `shouldShowOnboarding`, it records nothing.
+    static var isExistingUser: Bool {
+        let ud = UserDefaults.standard
+        return ud.bool(forKey: hasCompletedKey)
+            || existingUserSignalKeys.contains(where: { ud.object(forKey: $0) != nil })
+    }
+
     static func shouldShowOnboarding() -> Bool {
         let ud = UserDefaults.standard
         if ud.bool(forKey: hasCompletedKey) { return false }

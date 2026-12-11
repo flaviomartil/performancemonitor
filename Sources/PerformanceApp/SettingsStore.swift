@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import PerformanceAppCore
 
 /// Owns all user preferences: the persisted @Published values, their
 /// UserDefaults writers, and the load-on-launch logic. Extracted from
@@ -260,6 +261,11 @@ final class SettingsStore: ObservableObject {
         }
         if let a = AppAppearance(rawValue: ud.string(forKey: "appAppearance") ?? "") {
             appAppearance = a
+        } else if AppearanceDefault.startsDark(hasStoredChoice: false, isExistingUser: OnboardingGate.isExistingUser) {
+            // Stored now so the choice survives onboarding marking this person
+            // as an existing user on the next launch.
+            appAppearance = .dark
+            ud.set(AppAppearance.dark.rawValue, forKey: "appAppearance")
         }
         // Derived from the existing AppleLanguages value (if any), not a
         // dedicated pref key — mirrors whatever is currently in effect.
