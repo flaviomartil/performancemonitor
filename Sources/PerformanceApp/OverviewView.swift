@@ -239,6 +239,8 @@ private struct CardHeader<Trailing: View>: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(DS.Ink.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .layoutPriority(1)
             Spacer(minLength: 4)
             trailing()
         }
