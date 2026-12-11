@@ -46,8 +46,10 @@ private struct ThemeChip: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 HStack(spacing: 4) {
-                    ForEach([palette.cpu, palette.memory, palette.networkDown, palette.networkUp, palette.temperature], id: \.self) { hex in
-                        Circle().fill(swatch(hex)).frame(width: 9, height: 9)
+                    // By position, not by colour: two swatches can share a colour.
+                    let colors = [palette.cpu, palette.memory, palette.networkDown, palette.networkUp, palette.temperature]
+                    ForEach(colors.indices, id: \.self) { i in
+                        Circle().fill(swatch(colors[i])).frame(width: 9, height: 9)
                     }
                 }
             }

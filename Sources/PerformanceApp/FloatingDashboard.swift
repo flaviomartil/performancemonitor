@@ -147,7 +147,6 @@ private struct FloatingDashboardView: View {
             row("network", MetricTheme.networkDown, String(localized: "Network"),
                 "↓\(NetworkFormatting.formatSpeed(kbps: engine.downloadSpeedKBps))")
         }
-        .themed(engine.settings)
         .padding(.vertical, 9)
         .padding(.horizontal, 11)
         .frame(width: 190, alignment: .leading)
@@ -170,6 +169,7 @@ private struct FloatingDashboardView: View {
                 .help(String(localized: "Hide the floating panel"))
             }
         }
+        .themed(engine.settings)
         .onHover { hovering = $0 }
         // The values change every tick; animating them would make a panel meant
         // to sit still twitch.

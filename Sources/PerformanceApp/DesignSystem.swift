@@ -11,6 +11,12 @@ import PerformanceAppCore
 enum ActiveTheme {
     static var definition: ThemeDefinition = ThemeCatalog.theme(id: ThemeCatalog.defaultID)
 
+    /// One `Color` per token, made once. Each is a dynamic colour that reads
+    /// `definition` when it is resolved, so a theme change reaches every cached
+    /// colour without clearing anything, and views that read a token again do
+    /// not see a "new" colour on every redraw.
+    static var tokens: [AnyHashable: Color] = [:]
+
     static func palette(for appearance: NSAppearance) -> ThemePalette {
         let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         return definition.palette(isDark: isDark)
@@ -35,10 +41,13 @@ enum DS {
 
     /// The edge of every card and container.
     static var hairline: Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
+        if let c = ActiveTheme.tokens["hairline"] { return c }
+        let c = Color(nsColor: NSColor(name: nil) { appearance in
             let p = ActiveTheme.palette(for: appearance)
             return NSColor(hex: p.hairline, alpha: p.hairlineAlpha)
         })
+        ActiveTheme.tokens["hairline"] = c
+        return c
     }
 
     /// One accent per metric.
@@ -75,9 +84,12 @@ enum DS {
     }
 
     private static func themed(_ keyPath: KeyPath<ThemePalette, UInt32>) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
+        if let c = ActiveTheme.tokens[keyPath] { return c }
+        let c = Color(nsColor: NSColor(name: nil) { appearance in
             NSColor(hex: ActiveTheme.palette(for: appearance)[keyPath: keyPath])
         })
+        ActiveTheme.tokens[keyPath] = c
+        return c
     }
 }
 
@@ -104,9 +116,25 @@ struct ThemedRoot: ViewModifier {
     }
 }
 
+/// The window's colour scheme, kept in step with the Appearance setting and the
+/// theme. A plain `.preferredColorScheme(settings.preferredColorScheme)` is read
+/// once and goes stale when a dark-only theme is picked while the window is open.
+struct ThemedColorScheme: ViewModifier {
+    @ObservedObject var settings: SettingsStore
+
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(settings.preferredColorScheme)
+    }
+}
+
 extension View {
+    /// Apply after the window's own background so that background is re-themed too.
     func themed(_ settings: SettingsStore) -> some View {
         modifier(ThemedRoot(settings: settings))
+    }
+
+    func appColorScheme(_ settings: SettingsStore) -> some View {
+        modifier(ThemedColorScheme(settings: settings))
     }
 }
 

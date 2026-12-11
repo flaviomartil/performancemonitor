@@ -59,13 +59,14 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if isContentVisible { tour.themed(engine.settings) } else { Color.clear }
+            if isContentVisible { tour } else { Color.clear }
         }
         .frame(width: 460, height: 520)
         .background(DS.Surface.background)
+        .themed(engine.settings)
         .background(OnboardingWindowAccessor(settings: engine.settings,
                                              isContentVisible: $isContentVisible))
-        .preferredColorScheme(engine.settings.preferredColorScheme)
+        .appColorScheme(engine.settings)
     }
 
     private var tour: some View {

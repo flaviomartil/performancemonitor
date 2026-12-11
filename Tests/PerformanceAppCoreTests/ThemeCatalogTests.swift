@@ -44,7 +44,9 @@ struct ThemeCatalogTests {
                 #expect(ThemeContrast.ratio(p.inkPrimary, p.card) >= 7, "\(name): primary on card")
                 #expect(ThemeContrast.ratio(p.inkPrimary, p.background) >= 7, "\(name): primary on background")
                 #expect(ThemeContrast.ratio(p.inkSecondary, p.card) >= 4.5, "\(name): secondary on card")
-                #expect(ThemeContrast.ratio(p.inkTertiary, p.card) >= 2.5, "\(name): tertiary on card")
+                #expect(ThemeContrast.ratio(p.inkSecondary, p.background) >= 4.5, "\(name): secondary on background")
+                // Tertiary is real text (chart axis labels), not decoration.
+                #expect(ThemeContrast.ratio(p.inkTertiary, p.card) >= 3, "\(name): tertiary on card")
             }
         }
     }

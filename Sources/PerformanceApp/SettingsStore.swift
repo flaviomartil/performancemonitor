@@ -289,7 +289,8 @@ final class SettingsStore: ObservableObject {
         if let dm = MetricsEngine.DiskDisplayMode(rawValue: ud.string(forKey: "diskDisplayMode") ?? "") {
             diskDisplayMode = dm
         }
-        if let t = ud.string(forKey: "appTheme") { appTheme = t }
+        // An unknown stored id reads as the default, so the picker highlights it.
+        if let t = ud.string(forKey: "appTheme") { appTheme = ThemeCatalog.theme(id: t).id }
         if let a = AppAppearance(rawValue: ud.string(forKey: "appAppearance") ?? "") {
             appAppearance = a
         } else if AppearanceDefault.startsDark(hasStoredChoice: false, isExistingUser: OnboardingGate.isExistingUser) {

@@ -72,9 +72,9 @@ struct OverviewView: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
         }
-        .themed(engine.settings)
         .frame(width: 380)
         .background(DS.Surface.background)
+        .themed(engine.settings)
     }
 
 
