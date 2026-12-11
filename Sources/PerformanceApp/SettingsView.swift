@@ -66,6 +66,7 @@ struct SettingsView: View {
             AboutTab(updater: updater)
                 .tabItem { Label(String(localized: "About"), systemImage: "info.circle.fill") }
         }
+        .themed(engine.settings)
         .frame(width: 560)
         .background(DS.Surface.background)
         .modifier(SettingsWindowModifier(settings: engine.settings))
@@ -150,6 +151,13 @@ private struct GeneralTab: View {
                     .labelsHidden()
                     .pickerStyle(.segmented)
                     .frame(width: 160)
+                    .disabled(settings.activeTheme.isDarkOnly)
+                }
+                if settings.activeTheme.isDarkOnly {
+                    Text(String(localized: "Set by the theme"))
+                        .font(.caption)
+                        .foregroundStyle(DS.Ink.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 SettingsDivider()
                 SettingsRow(label: String(localized: "Language")) {
@@ -210,6 +218,10 @@ private struct GeneralTab: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
+            }
+
+            SettingsSection(icon: "paintpalette.fill", title: String(localized: "Theme"), color: DS.Accent.memory) {
+                ThemePicker(settings: settings)
             }
 
             SettingsSection(icon: "list.number", title: String(localized: "Processes"), color: DS.Accent.cpu) {

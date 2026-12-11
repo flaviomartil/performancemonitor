@@ -508,3 +508,6 @@
 "Turn off to silence overview warnings, threshold colours, and notification alerts. Individual choices are preserved." = "Desactiva para silenciar los avisos de la vista general, los colores de umbral y las notificaciones. Se conservan las opciones individuales.";
 "/ %.2f GB" = "/ %.2f GB";
 "/ %.0f GB" = "/ %.0f GB";
+"Theme" = "Tema";
+"Default" = "Predeterminado";
+"Set by the theme" = "Definido por el tema";

@@ -2,6 +2,9 @@
 
 ## Unreleased: A dashboard look
 
+**Added**
+- **Developer themes.** Settings → General has a new Theme section with Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus Default, which is the look above. A theme applies at once to every window. The five dark-only themes always make the app dark, and the Appearance setting says so; themes that have a light side (Catppuccin, Gruvbox, Solarized, GitHub, Rosé Pine) follow System, Light or Dark as before. The palettes are approximations of the published ones, nudged only where a colour would have been hard to read.
+
 **Changed**
 - **A new look, everywhere.** Layered near-black surfaces, one accent colour per metric, a large figure on every card, and glowing history lines with a dot on the current reading. The overview, the floating panel, all eight detail windows, Settings, the welcome tour and the History window share one design, so they no longer look like different apps.
 - **Thermal and Battery cards match the rest.** They had been plain text; they now lead with a large figure like CPU and Memory do (the hottest sensor, the charge level).

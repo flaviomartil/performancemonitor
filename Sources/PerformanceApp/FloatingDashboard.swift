@@ -147,6 +147,7 @@ private struct FloatingDashboardView: View {
             row("network", MetricTheme.networkDown, String(localized: "Network"),
                 "↓\(NetworkFormatting.formatSpeed(kbps: engine.downloadSpeedKBps))")
         }
+        .themed(engine.settings)
         .padding(.vertical, 9)
         .padding(.horizontal, 11)
         .frame(width: 190, alignment: .leading)

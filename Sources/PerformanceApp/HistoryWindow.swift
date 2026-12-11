@@ -54,6 +54,7 @@ struct HistoryWindow: View {
                 Color.clear
             }
         }
+        .themed(engine.settings)
         .frame(minWidth: 480, idealWidth: 520, minHeight: 560, idealHeight: 640)
         .navigationTitle(String(localized: "History"))
         .background(DS.Surface.background)

@@ -59,7 +59,7 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if isContentVisible { tour } else { Color.clear }
+            if isContentVisible { tour.themed(engine.settings) } else { Color.clear }
         }
         .frame(width: 460, height: 520)
         .background(DS.Surface.background)

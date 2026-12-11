@@ -63,6 +63,7 @@ struct DetailWindow: View {
             .padding()
             .frame(width: detailWindowWidth, alignment: .leading)
         }
+        .themed(engine.settings)
         .frame(width: detailWindowWidth, height: detailWindowHeight)
         .navigationTitle(kind.title)
         .background(DS.Surface.background)
