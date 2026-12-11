@@ -230,11 +230,11 @@ final class MetricsEngine: ObservableObject {
             case .cpu:       return MetricTheme.cpu
             case .memory:    return MetricTheme.memory
             case .disk:      return MetricTheme.disk
-            case .thermal:   return .orange
+            case .thermal:   return DS.Severity.elevated
             case .gpu:       return MetricTheme.gpu
             case .battery:   return MetricTheme.battery
             case .network:   return MetricTheme.networkDown
-            case .bluetooth: return .blue
+            case .bluetooth: return DS.Accent.bluetooth
             }
         }
 
