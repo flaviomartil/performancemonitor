@@ -28,10 +28,10 @@ struct CPUDetailView: View {
                         Label(String(format: String(localized: "Idle %.0f%%"), engine.cpuIdlePercent), systemImage: "moon.fill")
                     }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     Text(String(format: String(localized: "Load avg: %.2f  %.2f  %.2f  (1 / 5 / 15 min)"), engine.loadAverages.one, engine.loadAverages.five, engine.loadAverages.fifteen))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                 }
             }
 
@@ -42,7 +42,7 @@ struct CPUDetailView: View {
                         Spacer()
                         if engine.performanceCoreCount > 0 {
                             Text(String(format: "P:%ld  E:%ld", engine.performanceCoreCount, engine.efficiencyCoreCount))
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.caption2).foregroundStyle(DS.Ink.secondary)
                         }
                         InfoButton(text: String(localized: "P = Performance cores (faster, higher power). E = Efficiency cores (slower, lower power). macOS assigns which core handles each workload automatically. On Intel Macs all cores are equivalent and show as Core N."))
                     }

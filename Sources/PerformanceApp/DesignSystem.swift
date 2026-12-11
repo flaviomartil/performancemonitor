@@ -112,7 +112,11 @@ struct ThemedRoot: ViewModifier {
     @ObservedObject var settings: SettingsStore
 
     func body(content: Content) -> some View {
-        content.id(settings.appTheme)
+        content
+            // Text with no colour of its own, and controls, take the theme's too.
+            .foregroundStyle(DS.Ink.primary)
+            .tint(DS.Accent.cpu)
+            .id(settings.appTheme)
     }
 }
 

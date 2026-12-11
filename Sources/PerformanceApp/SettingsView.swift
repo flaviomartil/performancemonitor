@@ -141,7 +141,7 @@ private struct GeneralTab: View {
                         Slider(value: $settings.refreshInterval, in: 0.5...5.0, step: 0.5)
                         Text(String(format: "%.1fs", settings.refreshInterval))
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Ink.secondary)
                             .frame(width: 36)
                     }
                 }
@@ -178,7 +178,7 @@ private struct GeneralTab: View {
                     HStack(spacing: 8) {
                         Text(String(localized: "Takes effect after relaunch"))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Ink.secondary)
                         Spacer()
                         Button(String(localized: "Relaunch Now")) { relaunchApp() }
                             .buttonStyle(.bordered)
@@ -208,7 +208,7 @@ private struct GeneralTab: View {
                 SettingsRow(label: String(localized: "Open / close popover")) {
                     Text(ExtraMenuBarController.shortcutDisplay)
                         .font(.system(.callout, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
                 }
@@ -277,11 +277,11 @@ private struct MenuBarTab: View {
             HStack(spacing: 8) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.indigo.opacity(0.18))
+                        .fill(DS.Accent.disk.opacity(0.18))
                         .frame(width: 28, height: 28)
                     Image(systemName: "menubar.rectangle")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(DS.Accent.disk)
                 }
                 .transaction { $0.animation = nil }
                 Text(String(localized: "Menu Bar Icons")).font(.headline)
@@ -289,7 +289,7 @@ private struct MenuBarTab: View {
 
             Text(String(localized: "Drag the handle to reorder. The topmost enabled icon appears rightmost in the menu bar."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             SettingsRow(label: String(localized: "Colour when above alert threshold")) {
@@ -301,7 +301,7 @@ private struct MenuBarTab: View {
             }
             Text(String(localized: "Show every enabled metric in a single menu bar icon instead of one icon per metric."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             ZStack(alignment: .topLeading) {
@@ -314,7 +314,7 @@ private struct MenuBarTab: View {
                         MenuBarMetricRow(metric: metric, settings: settings)
                     }
                     .frame(maxWidth: .infinity, minHeight: rowH, maxHeight: rowH)
-                    .background(isMe ? Color.primary.opacity(0.07) : Color.clear,
+                    .background(isMe ? DS.Ink.primary.opacity(0.07) : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 8))
                     .padding(.horizontal, 8)
                     .scaleEffect(isMe ? 1.015 : 1, anchor: .center)
@@ -350,7 +350,7 @@ private struct MenuBarTab: View {
     @ViewBuilder
     private func dragHandle(for metric: MenuBarMetric, at i: Int) -> some View {
         Image(systemName: "line.3.horizontal")
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(DS.Ink.tertiary)
             .font(.system(size: 12))
             .frame(width: 28, height: rowH)
             .contentShape(Rectangle())
@@ -490,7 +490,7 @@ private struct UpdatesTab: View {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "bell.slash.fill").foregroundStyle(DS.Severity.elevated)
                         Text(String(localized: "Update notifications are disabled. Enable them in System Settings → Notifications → Performance Monitor."))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(DS.Ink.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack {
@@ -511,7 +511,7 @@ private struct UpdatesTab: View {
                     HStack(spacing: 6) {
                         Text(updater.currentVersion)
                             .font(.callout.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Ink.secondary)
                         if updater.isBetaChannel {
                             Text(String(localized: "Beta channel"))
                                 .font(.caption2.weight(.semibold))
@@ -532,7 +532,7 @@ private struct UpdatesTab: View {
                         Toggle("", isOn: $settings.betaUpdatesOptIn).labelsHidden()
                     }
                     Text(String(localized: "Beta updates arrive sooner but are tested less."))
-                        .font(.caption2).foregroundStyle(.secondary).padding(.top, 2)
+                        .font(.caption2).foregroundStyle(DS.Ink.secondary).padding(.top, 2)
                         .fixedSize(horizontal: false, vertical: true)
                     switchToStableBlock
                 }
@@ -554,10 +554,10 @@ private struct UpdatesTab: View {
             HStack(spacing: 6) {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                 Text(String(localized: "Beta versions may contain bugs or unfinished features."))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(String(localized: "Report a problem")) {
@@ -582,25 +582,25 @@ private struct UpdatesTab: View {
                         .foregroundStyle(DS.Accent.cpu)
                     Text(String(format: String(localized: "You're currently on a beta version (%@). You can switch back to the latest stable release now."), updater.currentVersion))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 switch updater.state {
                 case .downloading:
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text(String(localized: "Downloading…")).font(.caption2).foregroundStyle(.secondary)
+                        Text(String(localized: "Downloading…")).font(.caption2).foregroundStyle(DS.Ink.secondary)
                         Spacer()
                     }
                 case .installing:
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text(String(localized: "Installing — app will restart shortly…")).font(.caption2).foregroundStyle(.secondary)
+                        Text(String(localized: "Installing — app will restart shortly…")).font(.caption2).foregroundStyle(DS.Ink.secondary)
                         Spacer()
                     }
                 case .error(let message):
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(message).font(.caption2).foregroundStyle(.secondary)
+                        Text(message).font(.caption2).foregroundStyle(DS.Ink.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack {
                             Spacer()
@@ -616,7 +616,7 @@ private struct UpdatesTab: View {
                     }
                 }
                 Text(String(localized: "Your settings will be kept."))
-                    .font(.caption2).foregroundStyle(.tertiary)
+                    .font(.caption2).foregroundStyle(DS.Ink.tertiary)
             }
             .padding(10)
             .background(DS.Accent.cpu.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -633,7 +633,7 @@ private struct UpdatesTab: View {
         case .checking:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(String(localized: "Checking for updates…")).font(.callout).foregroundStyle(.secondary)
+                Text(String(localized: "Checking for updates…")).font(.callout).foregroundStyle(DS.Ink.secondary)
                 Spacer()
             }.padding(.vertical, 3)
 
@@ -644,7 +644,7 @@ private struct UpdatesTab: View {
                     Text(String(localized: "You're up to date")).font(.callout)
                     if let date = updater.lastChecked {
                         Text(String(format: String(localized: "Checked %@"), Self.relativeFormatter.localizedString(for: date, relativeTo: Date())))
-                            .font(.caption2).foregroundStyle(.tertiary)
+                            .font(.caption2).foregroundStyle(DS.Ink.tertiary)
                     }
                 }
                 Spacer()
@@ -659,7 +659,7 @@ private struct UpdatesTab: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: String(localized: "v%@ is available"), version)).font(.callout)
                     Text(String(localized: "The app will quit and relaunch after installing."))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                        .font(.caption2).foregroundStyle(DS.Ink.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
@@ -673,14 +673,14 @@ private struct UpdatesTab: View {
         case .downloading:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(String(localized: "Downloading…")).font(.callout).foregroundStyle(.secondary)
+                Text(String(localized: "Downloading…")).font(.callout).foregroundStyle(DS.Ink.secondary)
                 Spacer()
             }.padding(.vertical, 3)
 
         case .installing:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(String(localized: "Installing — app will restart shortly…")).font(.callout).foregroundStyle(.secondary)
+                Text(String(localized: "Installing — app will restart shortly…")).font(.callout).foregroundStyle(DS.Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
             }.padding(.vertical, 3)
@@ -689,7 +689,7 @@ private struct UpdatesTab: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(DS.Severity.elevated)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(message).font(.callout).foregroundStyle(.secondary)
+                    Text(message).font(.callout).foregroundStyle(DS.Ink.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(String(localized: "Try Again")) { updater.checkForUpdates() }
                         .buttonStyle(.bordered).controlSize(.small)
@@ -749,7 +749,7 @@ private struct AboutTab: View {
                         url: "https://ko-fi.com/inequitas")
                 Text(String(localized: "Performance Monitor is free and always will be."))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .padding(.top, 4)
             }
 
@@ -777,7 +777,7 @@ private struct AboutTab: View {
             HStack(spacing: 6) {
                 Text(String(format: String(localized: "Version %@"), updater.currentVersion))
                     .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                 if updater.isBetaChannel {
                     Text(String(localized: "Beta"))
                         .font(.caption2.weight(.semibold))
@@ -788,7 +788,7 @@ private struct AboutTab: View {
             }
             Text(String(localized: "A lightweight, open-source system monitor for your Mac's menu bar."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 24)
@@ -817,7 +817,7 @@ private struct AboutTab: View {
         }
         .buttonStyle(.link)
         .font(.caption2)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(DS.Ink.secondary)
     }
 }
 
@@ -840,7 +840,7 @@ private struct MetricsTab: View {
                 }
                 if settings.publicIPEnabled {
                     Text(String(localized: "Fetches from api.ipify.org over HTTPS every 5 min."))
-                        .font(.caption2).foregroundStyle(.secondary).padding(.top, 2)
+                        .font(.caption2).foregroundStyle(DS.Ink.secondary).padding(.top, 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 SettingsDivider()
@@ -885,7 +885,7 @@ private struct AlertsTab: View {
                         Toggle(String(localized: "Enable all alerts"), isOn: $alerts.allAlertsEnabled).labelsHidden()
                     }
                     Text(String(localized: "Turn off to silence overview warnings, threshold colours, and notification alerts. Individual choices are preserved."))
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(DS.Ink.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     // Everything below the master switch is governed by it, so
                     // it is hidden while it is off rather than left looking live
@@ -905,7 +905,7 @@ private struct AlertsTab: View {
                             overviewWarning(.thermal, label: String(localized: "Thermal pressure"))
                         }
                         Text(String(localized: "Controls warnings in the overview. Notification alerts are configured separately below."))
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -965,10 +965,10 @@ private struct AlertsTab: View {
                                 .frame(maxWidth: 100)
                             }
                             Text(String(localized: "Applies to CPU, GPU and memory. Disk space and thermal alerts always fire immediately."))
-                                .font(.caption2).foregroundStyle(.secondary).padding(.top, 2)
+                                .font(.caption2).foregroundStyle(DS.Ink.secondary).padding(.top, 2)
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(String(localized: "Thermal alerts fire on Serious or Critical. All alerts are rate-limited to once per 5 min."))
-                                .font(.caption2).foregroundStyle(.secondary).padding(.top, 4)
+                                .font(.caption2).foregroundStyle(DS.Ink.secondary).padding(.top, 4)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -990,7 +990,7 @@ private struct PanelsTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "Drag cards to reorder. Tap the eye to show or hide."))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(DS.Ink.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 2)
 
@@ -1084,7 +1084,7 @@ private struct PanelMiniCard: View {
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(isTarget ? panel.color.opacity(0.25) :
-                          hidden ? Color.primary.opacity(0.04) : panel.color.opacity(0.1))
+                          hidden ? DS.Ink.primary.opacity(0.04) : panel.color.opacity(0.1))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
@@ -1100,7 +1100,7 @@ private struct PanelMiniCard: View {
             } label: {
                 Image(systemName: hidden ? "eye.slash" : "eye")
                     .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .padding(4)
             }
             .buttonStyle(.plain)
@@ -1174,12 +1174,12 @@ private struct HistoryTab: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(String(localized: "For status bar tools such as SwiftBar, xbar and SketchyBar. Updated every 5 seconds while the app runs, and deleted when you turn this off."))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Ink.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
                             Text(verbatim: SnapshotWriter.url.path)
                                 .font(.caption2.monospaced())
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(DS.Ink.tertiary)
                                 .lineLimit(1)
                                 .truncationMode(.head)
                             Button {
@@ -1281,7 +1281,7 @@ private struct AlertMetricRow: View {
                     Slider(value: $value, in: range, step: step)
                     Text(String(format: format, value))
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .frame(width: 44, alignment: .trailing)
                 }
                 .padding(.leading, 24)

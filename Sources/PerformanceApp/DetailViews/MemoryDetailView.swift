@@ -30,12 +30,12 @@ struct MemoryDetailView: View {
                             Label(String(format: String(localized: "Wired %.1fGB"), engine.memoryWiredGB), systemImage: "lock.fill")
                             Label(String(format: String(localized: "Cmp %.1fGB"), engine.memoryCompressedGB), systemImage: "archivebox.fill")
                         }
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(DS.Ink.secondary)
                         Spacer()
                         InfoButton(text: String(localized: "Used: App + Wired + Compressed. Reclaimable file cache is excluded.\n\nApp: Anonymous memory minus purgeable pages.\n\nWired: Memory locked in RAM by the kernel and drivers.\n\nCompressed: Physical RAM used to store compressed pages.\n\nSwap: Memory stored on disk. Swap in use alone does not mean RAM is currently under pressure."))
                     }
                     Text(String(format: String(localized: "Swap used: %@ GB"), String(format: "%.2f", engine.swapUsedGB)))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(DS.Ink.secondary)
                 }
             }
 

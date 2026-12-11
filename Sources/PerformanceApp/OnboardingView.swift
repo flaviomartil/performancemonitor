@@ -122,7 +122,7 @@ struct OnboardingView: View {
             if step < stepCount - 1 {
                 Button(String(localized: "Skip")) { finish() }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .font(.callout)
             }
 
@@ -211,7 +211,7 @@ private struct WelcomeStep: View {
                 Text(String(localized: "It lives up here, in your menu bar."))
                     .font(.caption)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Ink.secondary)
             .frame(maxWidth: .infinity, alignment: .trailing)
 
             HStack(alignment: .top, spacing: 14) {
@@ -223,7 +223,7 @@ private struct WelcomeStep: View {
                         .font(.title2.weight(.semibold))
                     Text(String(localized: "This app lives in your menu bar, not the Dock. Look for its icon — CPU, memory, and more — next to the clock at the top of your screen."))
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -231,7 +231,7 @@ private struct WelcomeStep: View {
             VStack(alignment: .leading, spacing: 10) {
                 featureRow(icon: "rectangle.stack.fill", color: DS.Accent.cpu,
                            text: String(localized: "Click the menu bar icon for a quick overview of CPU, memory, network, disk, and more"))
-                featureRow(icon: "macwindow", color: .indigo,
+                featureRow(icon: "macwindow", color: DS.Accent.disk,
                            text: String(localized: "Open any card for a detailed window with history charts and process breakdowns"))
                 featureRow(icon: "menubar.rectangle", color: DS.Accent.memory,
                            text: String(localized: "Choose which metrics show in the menu bar, and whether as text or a live graph"))
@@ -268,7 +268,7 @@ private struct MenuBarStep: View {
 
             Text(String(localized: "Live preview"))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .padding(.top, 2)
 
             MenuBarPreview(engine: engine, settings: settings)
@@ -395,13 +395,13 @@ private struct PopoverStep: View {
             if couldntOpen {
                 Text(String(localized: "Couldn't open it automatically — click the app's icon in your menu bar to see it."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Label(String(localized: "Click any card for a detailed window."), systemImage: "macwindow")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
 
             Spacer(minLength: 0)
         }
@@ -438,7 +438,7 @@ private struct AlertsStep: View {
 
                 Text(String(localized: "Fine-tune memory, disk, GPU and thermal alerts later in Settings."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -462,7 +462,7 @@ private struct PermissionsStep: View {
                     .font(.subheadline.weight(.semibold))
                 Text(String(localized: "Performance Monitor will ask for Bluetooth access to show your paired devices and their battery levels, and for notification access to deliver the alerts above. Both are optional — the rest of the app works fully without them."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(10)

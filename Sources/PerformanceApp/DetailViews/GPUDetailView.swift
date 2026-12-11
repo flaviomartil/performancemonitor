@@ -50,7 +50,7 @@ struct GPUDetailView: View {
                     }
                     if engine.displays.isEmpty {
                         Text(String(localized: "No display info available"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(DS.Ink.secondary)
                     }
                     ForEach(engine.displays) { info in
                         VStack(alignment: .leading, spacing: 6) {
@@ -63,14 +63,14 @@ struct GPUDetailView: View {
                                     Text(info.name).font(.caption.weight(.medium))
                                     Text("\(info.width) × \(info.height)  @\(info.refreshRateHz) Hz  (\(info.scaleFactor == 2 ? "Retina" : String(format: "%.0f×", info.scaleFactor)))")
                                         .font(.caption2.monospacedDigit())
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Ink.secondary)
                                     if !info.colorProfile.isEmpty {
                                         Text(info.colorProfile)
-                                            .font(.caption2).foregroundStyle(.secondary)
+                                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
                                     }
                                     if !info.connectionType.isEmpty {
                                         Text(info.connectionType)
-                                            .font(.caption2).foregroundStyle(.secondary)
+                                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
                                     }
                                 }
                                 Spacer()

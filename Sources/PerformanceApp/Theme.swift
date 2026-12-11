@@ -47,6 +47,7 @@ enum MetricTheme {
     static let temperature = DS.Accent.temperature
     static let gpu         = DS.Accent.gpu
     static let battery     = DS.Accent.battery
+    static let diskWrite   = DS.Accent.diskWrite
 
     // Temperature colour thresholds vary by sensor category (CPU runs hotter than battery).
     static func sensorTempColor(_ celsius: Double, category: String) -> Color {
