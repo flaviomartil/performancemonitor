@@ -1,0 +1,548 @@
+import SwiftUI
+import PerformanceAppCore
+
+// The dashboard's eight tiles. Each shows what the popover card shows, then uses
+// the extra room for what the detail window would: a full chart with axes, the
+// breakdown behind the number, and the biggest few processes.
+//
+// Sizes are written at their base and multiplied by `dashScale`, which the
+// window sets from its own size.
+
+// MARK: - Shared pieces
+
+/// The frame every tile shares: icon chip, title, optional trailing label, and
+/// the tile's own content below.
+private struct DashTile<Trailing: View, Content: View>: View {
+    let panel: MetricsEngine.Panel
+    let color: Color
+    var title: String? = nil
+    var icon: String? = nil
+    let height: CGFloat
+    @ViewBuilder let trailing: () -> Trailing
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.dashScale) private var s
+
+    var body: some View {
+        DashCard(accent: color, height: height) {
+            VStack(alignment: .leading, spacing: 10 * s) {
+                HStack(spacing: 8 * s) {
+                    DashIconChip(systemName: icon ?? panel.icon, color: color, size: 28 * s)
+                    Text(title ?? panel.title)
+                        .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    trailing()
+                }
+                content()
+            }
+        }
+    }
+}
+
+extension DashTile where Trailing == EmptyView {
+    fileprivate init(panel: MetricsEngine.Panel, color: Color, title: String? = nil, icon: String? = nil,
+                     height: CGFloat, @ViewBuilder content: @escaping () -> Content) {
+        self.init(panel: panel, color: color, title: title, icon: icon, height: height,
+                  trailing: { EmptyView() }, content: content)
+    }
+}
+
+/// A small caption: a label and its value.
+private struct StatLine: View {
+    let label: String
+    let value: String
+    var color: Color = DS.Ink.secondary
+    @Environment(\.dashScale) private var s
+
+    var body: some View {
+        HStack(spacing: 6 * s) {
+            Text(label).foregroundStyle(DS.Ink.secondary)
+            Spacer(minLength: 4)
+            Text(value).foregroundStyle(color == DS.Ink.secondary ? DS.Ink.primary : color)
+                .monospacedDigit()
+        }
+        .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+        .lineLimit(1)
+    }
+}
+
+/// The biggest few processes, as name and value.
+private struct ProcessRows: View {
+    let title: String
+    let processes: [ProcessUsage]
+    let unit: String
+    let color: Color
+    var limit = 3
+    @Environment(\.dashScale) private var s
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4 * s) {
+            Text(title)
+                .font(.system(size: 11 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.tertiary)
+            ForEach(Array(processes.prefix(limit))) { proc in
+                HStack(spacing: 8 * s) {
+                    Text(proc.name).lineLimit(1).foregroundStyle(DS.Ink.primary)
+                    Spacer(minLength: 4)
+                    Text(String(format: unit == "%" ? "%.1f%%" : "%.1f\(unit)", proc.value))
+                        .monospacedDigit().foregroundStyle(color)
+                }
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+            }
+            if processes.isEmpty {
+                Text(String(localized: "Measuring…"))
+                    .font(.system(size: 12 * s)).foregroundStyle(DS.Ink.tertiary)
+            }
+        }
+    }
+}
+
+/// One thin bar per core, performance cores bright and efficiency cores dimmer.
+private struct CoreBars: View {
+    let values: [Double]
+    let performanceCount: Int
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(values.indices, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
+                        .frame(height: max(3, geo.size.height * CGFloat(min(max(values[i], 0), 100) / 100)))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Per-core"))
+    }
+}
+
+/// A single stacked bar made of coloured segments.
+private struct SegmentBar: View {
+    let segments: [(Double, Color)]
+    let total: Double
+    var height: CGFloat = 10
+
+    var body: some View {
+        GeometryReader { geo in
+            HStack(spacing: 2) {
+                ForEach(segments.indices, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(segments[i].1)
+                        .frame(width: max(0, geo.size.width * CGFloat(segments[i].0 / max(total, 0.001))))
+                }
+                Spacer(minLength: 0)
+            }
+            .background(RoundedRectangle(cornerRadius: 3, style: .continuous).fill(DS.Ink.tertiary.opacity(0.18)))
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+private func percent(_ v: Double) -> String { String(format: "%.0f", v) }
+
+// MARK: - CPU
+
+struct CPUTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    var body: some View {
+        DashTile(panel: .cpu, color: MetricTheme.cpu, height: height) {
+            HStack(alignment: .firstTextBaseline) {
+                HeroValue(percent(engine.cpuUsagePercent), unit: "%", color: MetricTheme.cpu, size: 46 * s)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(String(format: String(localized: "User %.0f%%"), engine.cpuUserPercent))
+                    Text(String(format: String(localized: "Sys %.0f%%"), engine.cpuSystemPercent))
+                    Text(String(format: String(localized: "Idle %.0f%%"), engine.cpuIdlePercent))
+                }
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+                .monospacedDigit()
+            }
+            MetricChart(values: engine.cpuHistory, unit: "%", fixedMax: 100, showAxes: true,
+                        color: MetricTheme.cpu, style: .area,
+                        accessibilityDescription: String(localized: "CPU usage history")) { String(format: "%.0f%%", $0) }
+                .frame(minHeight: 60, maxHeight: .infinity)
+            CoreBars(values: engine.perCoreUsage, performanceCount: engine.performanceCoreCount, color: MetricTheme.cpu)
+                .frame(height: 30 * s)
+            if height > 330 {
+                ProcessRows(title: String(localized: "Top CPU"), processes: engine.topCPUProcesses,
+                            unit: "%", color: MetricTheme.cpu)
+            }
+        }
+    }
+}
+
+// MARK: - Memory
+
+struct MemoryTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    var body: some View {
+        DashTile(panel: .memory, color: MetricTheme.memory, height: height) {
+            HStack(alignment: .firstTextBaseline) {
+                HeroValue(String(format: "%.1f", engine.memoryUsedGB),
+                          unit: String(format: String(localized: "/ %.0f GB"), engine.memoryTotalGB),
+                          color: MetricTheme.memory, size: 46 * s)
+                Spacer()
+            }
+            MetricChart(values: engine.memoryHistory, unit: "GB", fixedMax: max(engine.memoryTotalGB, 1),
+                        showAxes: true, color: MetricTheme.memory, style: .area,
+                        accessibilityDescription: String(localized: "Memory usage history")) { String(format: "%.0f GB", $0) }
+                .frame(minHeight: 60, maxHeight: .infinity)
+            SegmentBar(segments: [(engine.memoryAppGB, MetricTheme.memory),
+                                  (engine.memoryWiredGB, MetricTheme.memory.opacity(0.65)),
+                                  (engine.memoryCompressedGB, MetricTheme.memory.opacity(0.35))],
+                       total: max(engine.memoryTotalGB, 1))
+            HStack {
+                Text(String(format: String(localized: "App %.1fGB"), engine.memoryAppGB))
+                Spacer()
+                Text(String(format: String(localized: "Wired %.1fGB"), engine.memoryWiredGB))
+                Spacer()
+                Text(String(format: String(localized: "Cmp %.1fGB"), engine.memoryCompressedGB))
+            }
+            .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(DS.Ink.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            if height > 330 {
+                ProcessRows(title: String(localized: "Top Memory"), processes: engine.topMemoryProcesses,
+                            unit: "%", color: MetricTheme.memory)
+            } else {
+                Text(String(format: String(localized: "Swap used: %@ GB"), String(format: "%.2f", engine.swapUsedGB)))
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - Disk
+
+struct DiskTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private var volumes: [VolumeInfo] {
+        engine.volumes.filter { engine.settings.showRemovableVolumes || !$0.isRemovable }
+    }
+
+    var body: some View {
+        DashTile(panel: .disk, color: MetricTheme.disk, height: height) {
+            HStack(alignment: .firstTextBaseline, spacing: 18 * s) {
+                speed("R", engine.diskReadKBps, MetricTheme.disk)
+                speed("W", engine.diskWriteKBps, MetricTheme.diskWrite)
+                Spacer()
+            }
+            VStack(spacing: 2) {
+                MetricChart(values: engine.diskReadHistory, fixedMax: sharedMax, showAxes: false,
+                            showGridLines: true, fillFrame: true, color: MetricTheme.disk, style: .area,
+                            accessibilityDescription: String(localized: "Disk read speed history"),
+                            valueFormatter: formatSpeed)
+                MetricChart(values: engine.diskWriteHistory, fixedMax: sharedMax, showAxes: false,
+                            showGridLines: true, fillFrame: true, color: MetricTheme.diskWrite, style: .area,
+                            accessibilityDescription: String(localized: "Disk write speed history"),
+                            valueFormatter: formatSpeed)
+            }
+            .frame(minHeight: 60, maxHeight: .infinity)
+            ForEach(volumes.prefix(2)) { volume in
+                VStack(alignment: .leading, spacing: 4 * s) {
+                    HStack {
+                        Text(volume.name).lineLimit(1).foregroundStyle(DS.Ink.primary)
+                        Spacer()
+                        Text(String(format: String(localized: "%.1f GB free"), volume.freeGB))
+                            .foregroundStyle(DS.Ink.secondary).monospacedDigit()
+                    }
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    DashBar(fraction: (volume.totalGB - volume.freeGB) / max(volume.totalGB, 1),
+                            color: MetricTheme.disk, height: 7 * s)
+                }
+            }
+        }
+    }
+
+    private var sharedMax: Double { absoluteMax(engine.diskReadHistory, engine.diskWriteHistory) }
+
+    private func speed(_ label: String, _ kbps: Double, _ color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
+            Text(label).font(.system(size: 14 * s, weight: .bold, design: .rounded)).foregroundStyle(color)
+            Text(formatSpeed(kbps))
+                .font(.system(size: 26 * s, weight: .semibold, design: .rounded))
+                .monospacedDigit().foregroundStyle(DS.Ink.primary)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+    }
+}
+
+// MARK: - Network
+
+struct NetworkTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private var primaryAddress: String {
+        engine.localInterfaces.first(where: { $0.isPrimary })?.address
+            ?? engine.localInterfaces.first?.address ?? "—"
+    }
+
+    var body: some View {
+        DashTile(panel: .network, color: MetricTheme.networkDown, height: height, trailing: {
+            HStack(spacing: 5) {
+                Circle().fill(engine.isConnected ? DS.Severity.good : DS.Severity.critical)
+                    .frame(width: 8 * s, height: 8 * s).accessibilityHidden(true)
+                Text(engine.isConnected ? engine.connectionType : String(localized: "No connection"))
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+            }
+        }) {
+            HStack(alignment: .firstTextBaseline, spacing: 22 * s) {
+                rate("arrow.down", engine.downloadSpeedKBps, MetricTheme.networkDown)
+                rate("arrow.up", engine.uploadSpeedKBps, MetricTheme.networkUp)
+                Spacer()
+            }
+            VStack(spacing: 2) {
+                MetricChart(values: engine.downloadHistory, fixedMax: sharedMax, showAxes: false,
+                            showGridLines: true, fillFrame: true, color: MetricTheme.networkDown, style: .area,
+                            accessibilityDescription: String(localized: "Download speed history"),
+                            valueFormatter: formatSpeed)
+                MetricChart(values: engine.uploadHistory, fixedMax: sharedMax, showAxes: false,
+                            showGridLines: true, fillFrame: true, color: MetricTheme.networkUp, style: .area,
+                            accessibilityDescription: String(localized: "Upload speed history"),
+                            valueFormatter: formatSpeed)
+            }
+            .frame(minHeight: 60, maxHeight: .infinity)
+            HStack(alignment: .top, spacing: 16 * s) {
+                VStack(spacing: 4 * s) {
+                    StatLine(label: String(localized: "Local IP"), value: primaryAddress)
+                    StatLine(label: String(localized: "Public IP"),
+                             value: engine.publicIP ?? String(localized: "Looking up…"))
+                    if let ms = engine.pingLatencyMs {
+                        StatLine(label: String(localized: "Connectivity Check"),
+                                 value: String(format: "%.0f ms", ms),
+                                 color: ms < 100 ? DS.Severity.good : ms < 300 ? DS.Severity.elevated : DS.Severity.critical)
+                    }
+                }
+                if let rssi = engine.wifiRSSI {
+                    WiFiSignalBars(rssi: rssi)
+                }
+            }
+        }
+    }
+
+    private var sharedMax: Double { absoluteMax(engine.downloadHistory, engine.uploadHistory) }
+
+    private func rate(_ icon: String, _ kbps: Double, _ color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
+            Image(systemName: icon).font(.system(size: 18 * s, weight: .bold)).foregroundStyle(color)
+            Text(formatSpeed(kbps))
+                .font(.system(size: 28 * s, weight: .semibold, design: .rounded))
+                .monospacedDigit().foregroundStyle(DS.Ink.primary)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+    }
+}
+
+// MARK: - GPU
+
+struct GPUTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    var body: some View {
+        DashTile(panel: .gpu, color: MetricTheme.gpu, height: height) {
+            HStack(alignment: .firstTextBaseline) {
+                HeroValue(percent(engine.gpuUsagePercent), unit: "%", color: MetricTheme.gpu, size: 46 * s)
+                Spacer()
+                Text(engine.gpuName)
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+            }
+            MetricChart(values: engine.gpuHistory, unit: "%", fixedMax: 100, showAxes: true,
+                        color: MetricTheme.gpu, style: .area,
+                        accessibilityDescription: String(localized: "GPU usage history")) { String(format: "%.0f%%", $0) }
+                .frame(minHeight: 60, maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: 3 * s) {
+                ForEach(engine.displays.prefix(3)) { d in
+                    HStack(spacing: 6 * s) {
+                        Image(systemName: d.isMain ? "display" : "display.2")
+                            .font(.system(size: 11 * s)).foregroundStyle(MetricTheme.gpu)
+                        Text(d.name).lineLimit(1).foregroundStyle(DS.Ink.secondary)
+                        Spacer(minLength: 4)
+                        Text("\(d.width)×\(d.height)").foregroundStyle(DS.Ink.tertiary).monospacedDigit()
+                    }
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Thermal
+
+struct ThermalTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private var readings: [(String, Double)] {
+        var out: [(String, Double)] = []
+        if let t = engine.cpuTemperatureC { out.append((String(localized: "CPU"), t)) }
+        if let t = engine.gpuTemperatureC { out.append((String(localized: "GPU"), t)) }
+        if let t = engine.batteryTemperatureC { out.append((String(localized: "Battery"), t)) }
+        return out
+    }
+
+    private var hottest: Double? { readings.map(\.1).max() }
+
+    private func color(_ celsius: Double) -> Color {
+        MetricTheme.sensorTempColor(celsius, category: "CPU")
+    }
+
+    var body: some View {
+        DashTile(panel: .thermal, color: engine.thermalState.color, height: height, trailing: {
+            HStack(spacing: 5) {
+                Circle().fill(engine.thermalState.color).frame(width: 8 * s, height: 8 * s).accessibilityHidden(true)
+                Text(engine.thermalState.label)
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+            }
+        }) {
+            if let top = hottest {
+                HeroValue(percent(top), unit: "°C", color: color(top), size: 46 * s)
+            }
+            VStack(spacing: 6 * s) {
+                ForEach(readings, id: \.0) { name, celsius in
+                    StatLine(label: name, value: String(format: "%.0f°C", celsius), color: color(celsius))
+                }
+                ForEach(engine.extendedTemperatures.sorted { $0.celsius > $1.celsius }.prefix(3)) { r in
+                    StatLine(label: r.label, value: String(format: "%.0f°C", r.celsius),
+                             color: MetricTheme.sensorTempColor(r.celsius, category: r.category))
+                }
+            }
+            if !engine.powerHistory.isEmpty {
+                GlowSparkline(values: engine.powerHistory, color: MetricTheme.temperature)
+                    .frame(minHeight: 40, maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
+            }
+            if let watts = engine.systemPowerWatts {
+                StatLine(label: String(localized: "Power"), value: String(format: "%.1f W", watts))
+            }
+            ForEach(engine.fans) { fan in
+                StatLine(label: fan.label, value: "\(fan.actual) rpm")
+            }
+        }
+    }
+}
+
+// MARK: - Battery
+
+struct BatteryTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private var color: Color {
+        guard let p = engine.batteryPercent else { return MetricTheme.battery }
+        if engine.batteryIsCharging { return MetricTheme.battery }
+        if p < 20 { return DS.Severity.critical }
+        if p < 50 { return DS.Severity.elevated }
+        return MetricTheme.battery
+    }
+
+    private var timeText: String? {
+        guard let m = engine.batteryTimeRemainingMinutes, m > 0 else { return nil }
+        return String(format: String(localized: "%ldh %ldm"), m / 60, m % 60)
+    }
+
+    var body: some View {
+        DashTile(panel: .battery, color: color, icon: engine.batteryIsCharging ? "battery.100percent.bolt" : "battery.75percent",
+                 height: height, trailing: {
+            Text(engine.batteryIsCharging ? String(localized: "Charging") : String(localized: "On Battery"))
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(engine.batteryIsCharging ? MetricTheme.battery : DS.Ink.secondary)
+        }) {
+            if let p = engine.batteryPercent {
+                HeroValue(String(format: "%ld", p), unit: "%", color: color, size: 46 * s)
+                DashBar(fraction: Double(p) / 100, color: color, height: 9 * s)
+            }
+            VStack(spacing: 6 * s) {
+                StatLine(label: String(localized: "Source"), value: engine.powerSourceName)
+                if let t = timeText {
+                    StatLine(label: engine.batteryIsCharging ? String(localized: "Time to full") : String(localized: "Time remaining"), value: t)
+                }
+                if let h = engine.batteryHealthPercent {
+                    StatLine(label: String(localized: "Health"), value: String(format: "%.0f%%", h))
+                }
+                if let c = engine.batteryCycleCount {
+                    StatLine(label: String(localized: "Cycle count"), value: "\(c)")
+                }
+                StatLine(label: String(localized: "Condition"), value: engine.batteryCondition)
+                if let v = engine.batteryVoltage, let a = engine.batteryAmperage {
+                    StatLine(label: String(localized: "Power"), value: String(format: "%.1f W", v * abs(Double(a)) / 1000))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+// MARK: - Bluetooth
+
+struct BluetoothTile: View {
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private var connected: [BluetoothDevice] { engine.bluetoothDevices.filter { $0.isConnected } }
+
+    var body: some View {
+        DashTile(panel: .bluetooth, color: DS.Accent.bluetooth, height: height) {
+            Text(String(format: String(localized: "%ld connected"), connected.count))
+                .font(.system(size: 30 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            if connected.isEmpty {
+                Text(String(localized: "No devices connected"))
+                    .font(.system(size: 13 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            VStack(spacing: 8 * s) {
+                ForEach(connected) { device in
+                    HStack(spacing: 8 * s) {
+                        Image(systemName: device.icon).font(.system(size: 13 * s))
+                            .foregroundStyle(DS.Accent.bluetooth).frame(width: 18 * s)
+                        Text(device.name).lineLimit(1).foregroundStyle(DS.Ink.primary)
+                        Spacer(minLength: 4)
+                        if device.batteryLeft != nil || device.batteryRight != nil || device.batteryCase != nil {
+                            HStack(spacing: 4) {
+                                if let l = device.batteryLeft { EarbudBatteryPill("L", l) }
+                                if let r = device.batteryRight { EarbudBatteryPill("R", r) }
+                                if let c = device.batteryCase { EarbudBatteryPill(String(localized: "Case"), c) }
+                            }
+                        } else if let pct = device.batteryPercent {
+                            Text(String(format: "%ld%%", pct)).monospacedDigit()
+                                .foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
+                        }
+                    }
+                    .font(.system(size: 13 * s, weight: .medium, design: .rounded))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}

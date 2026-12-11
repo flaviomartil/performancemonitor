@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: The dashboard
+
+**Added**
+- **A dashboard window with every metric at once.** Open it with the grid button at the top of the overview. It is a normal window, so it has the full-screen button and can take a whole display, which suits a second monitor. CPU, Memory, Disk, Network, GPU and Displays, Thermal, Battery and Bluetooth each get a tile with a full chart, the numbers behind it, and for CPU and Memory the three biggest processes. The grid follows your panel order and hidden panels, fills the window without scrolling at normal sizes, and everything scales up as the window grows so it can be read from across a desk.
+- **It remembers where you left it.** It reopens on the same display at the same size, and "Keep on top" holds it above other windows while it is not full screen. It follows your theme. Clicking a tile opens that metric's detail window.
+- The little floating panel is unchanged. It is still the one that stays visible over another app's full-screen window; the dashboard is not, because a full-screen window gets its own Space.
+
+**Changed**
+- Closing a detail window no longer switches off sampling the dashboard still needs, and the other way round. Sampling for a metric runs while any window is showing it.
+
 ## v1.5.0: A dashboard look *(2026-12-11)*
 
 **Added**

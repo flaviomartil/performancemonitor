@@ -5,7 +5,7 @@ import Foundation
 /// grid is meant to fill the window instead of scrolling.
 public enum DashboardLayout {
     /// The narrowest a tile can be and still hold a chart and its labels.
-    static let minimumTileWidth = 380.0
+    static let minimumTileWidth = 340.0
     static let maximumColumns = 4
     /// The window size at which everything is drawn at its base size.
     static let baseWidth = 1400.0

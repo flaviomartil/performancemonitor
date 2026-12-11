@@ -17,6 +17,8 @@ struct VerdictBanner: View {
     let openPanel: (MetricsEngine.Panel) -> Void
 
     @State private var expanded = false
+    /// 1 in the popover; the dashboard raises it with its window size.
+    @Environment(\.dashScale) private var s
 
     private var findings: [SystemFinding] {
         SystemVerdict.evaluate(engine.verdictInput, excluding: alerts.disabledOverviewTopics)
@@ -40,7 +42,7 @@ struct VerdictBanner: View {
             } else {
                 summaryRow(found)
                 if expanded, !found.isEmpty {
-                    DS.hairline.frame(height: 1).padding(.horizontal, 12)
+                    DS.hairline.frame(height: 1).padding(.horizontal, 12 * s)
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(found) { finding in
                             findingRow(finding)
@@ -69,22 +71,22 @@ struct VerdictBanner: View {
     private func summaryRow(_ found: [SystemFinding]) -> some View {
         let content = HStack(spacing: 7) {
             Image(systemName: found.isEmpty ? "checkmark.circle.fill" : symbol(for: found[0].kind))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 11 * s, weight: .semibold))
                 .foregroundStyle(tint(for: found))
                 .symbolEffectsRemoved()
             Text(summary(found))
-                .font(.caption)
+                .font(.system(size: 10 * s))
                 .foregroundStyle(found.isEmpty ? DS.Ink.secondary : DS.Ink.primary)
             Spacer(minLength: 0)
             if !found.isEmpty {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.system(size: 9 * s, weight: .semibold))
                     .foregroundStyle(DS.Ink.tertiary)
                     .rotationEffect(.degrees(expanded ? 90 : 0))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 12 * s)
+        .padding(.vertical, 8 * s)
         .contentShape(Rectangle())
 
         if found.isEmpty {
@@ -111,31 +113,31 @@ struct VerdictBanner: View {
         } label: {
             HStack(alignment: .top, spacing: 7) {
                 Image(systemName: symbol(for: finding.kind))
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 10 * s, weight: .semibold))
                     .foregroundStyle(tint(for: finding.severity))
                     .frame(width: 13)
                     .padding(.top, 1)
                     .symbolEffectsRemoved()
                 VStack(alignment: .leading, spacing: 3) {
                     Text(FindingWording.sentence(for: finding.kind))
-                        .font(.caption)
+                        .font(.system(size: 10 * s))
                         .foregroundStyle(DS.Ink.primary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(FindingWording.advice(for: finding.kind))
-                        .font(.caption2)
+                        .font(.system(size: 10 * s))
                         .foregroundStyle(DS.Ink.secondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "arrow.up.forward.square")
-                    .font(.system(size: 9))
+                    .font(.system(size: 9 * s))
                     .foregroundStyle(DS.Ink.tertiary)
                     .padding(.top, 2)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 12 * s)
+            .padding(.vertical, 8 * s)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

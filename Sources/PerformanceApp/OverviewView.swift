@@ -18,11 +18,25 @@ struct OverviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "System Overview"))
-                .font(.system(.title3, design: .rounded).weight(.semibold))
-                .foregroundStyle(DS.Ink.primary)
-                .padding(.top, 14)
-                .padding(.horizontal, 14)
+            HStack {
+                Text(String(localized: "System Overview"))
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .foregroundStyle(DS.Ink.primary)
+                Spacer()
+                Button {
+                    NSApp.setActivationPolicy(.regular)
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "dashboard")
+                } label: {
+                    Image(systemName: "square.grid.2x2")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .buttonStyle(DashPillButtonStyle())
+                .help(String(localized: "Dashboard"))
+                .accessibilityLabel(String(localized: "Dashboard"))
+            }
+            .padding(.top, 14)
+            .padding(.horizontal, 14)
 
             VerdictBanner(engine: engine, alerts: engine.alerts, openPanel: openDetail)
                 .padding(.horizontal, 14)
