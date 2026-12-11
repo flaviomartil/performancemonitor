@@ -29,32 +29,32 @@ extension ProcessInfo.ThermalState {
     }
     var color: Color {
         switch self {
-        case .nominal: return .green
-        case .fair: return .yellow
-        case .serious: return .orange
-        case .critical: return .red
+        case .nominal: return DS.Severity.good
+        case .fair: return DS.Severity.caution
+        case .serious: return DS.Severity.elevated
+        case .critical: return DS.Severity.critical
         @unknown default: return .gray
         }
     }
 }
 
 enum MetricTheme {
-    static let cpu         = Color.blue
-    static let memory      = Color.purple
-    static let networkDown = Color.green
-    static let networkUp   = Color.orange
-    static let disk        = Color.indigo
-    static let temperature = Color.red
-    static let gpu         = Color.cyan
-    static let battery     = Color.green
+    static let cpu         = DS.Accent.cpu
+    static let memory      = DS.Accent.memory
+    static let networkDown = DS.Accent.networkDown
+    static let networkUp   = DS.Accent.networkUp
+    static let disk        = DS.Accent.disk
+    static let temperature = DS.Accent.temperature
+    static let gpu         = DS.Accent.gpu
+    static let battery     = DS.Accent.battery
 
     // Temperature colour thresholds vary by sensor category (CPU runs hotter than battery).
     static func sensorTempColor(_ celsius: Double, category: String) -> Color {
         switch TempSeverityMapper.severity(celsius: celsius, category: category) {
-        case .normal:   return .green
-        case .warning:  return .yellow
-        case .elevated: return .orange
-        case .critical: return .red
+        case .normal:   return DS.Severity.good
+        case .warning:  return DS.Severity.caution
+        case .elevated: return DS.Severity.elevated
+        case .critical: return DS.Severity.critical
         }
     }
 

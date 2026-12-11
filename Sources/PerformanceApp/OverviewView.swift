@@ -725,29 +725,6 @@ struct BluetoothOverviewCard: View {
 
 }
 
-// MARK: - Ring gauge
-
-struct RingGaugeView: View {
-    let value: Double   // 0–100
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(color.opacity(0.15), lineWidth: 8)
-            Circle()
-                .trim(from: 0, to: CGFloat(min(max(value / 100.0, 0), 1)))
-                .stroke(color, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.4), value: value)
-            Text(String(format: "%.0f%%", value))
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(color)
-        }
-        .frame(width: 60, height: 60)
-    }
-}
-
 // MARK: - Shared icon helper
 
 private func cardIcon(_ name: String, color: Color) -> some View {
