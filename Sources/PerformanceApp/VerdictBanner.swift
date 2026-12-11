@@ -40,7 +40,7 @@ struct VerdictBanner: View {
             } else {
                 summaryRow(found)
                 if expanded, !found.isEmpty {
-                    Divider().padding(.horizontal, 12)
+                    DS.hairline.frame(height: 1).padding(.horizontal, 12)
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(found) { finding in
                             findingRow(finding)
@@ -50,8 +50,14 @@ struct VerdictBanner: View {
                 }
             }
         }
-        .background(tint(for: found).opacity(found.isEmpty ? 0.06 : 0.12),
-                    in: RoundedRectangle(cornerRadius: 10))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+            let tint = tint(for: found)
+            shape.fill(DS.Surface.card)
+                .overlay(shape.fill(LinearGradient(colors: [tint.opacity(found.isEmpty ? 0.08 : 0.16), .clear],
+                                                   startPoint: .leading, endPoint: .trailing)))
+                .overlay(shape.strokeBorder(tint.opacity(found.isEmpty ? 0.25 : 0.45), lineWidth: 1))
+        }
         // The popover redraws every tick; animating as values cross a threshold
         // would flicker.
         .transaction { $0.animation = nil }
@@ -68,12 +74,12 @@ struct VerdictBanner: View {
                 .symbolEffectsRemoved()
             Text(summary(found))
                 .font(.caption)
-                .foregroundStyle(found.isEmpty ? .secondary : .primary)
+                .foregroundStyle(found.isEmpty ? DS.Ink.secondary : DS.Ink.primary)
             Spacer(minLength: 0)
             if !found.isEmpty {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(DS.Ink.tertiary)
                     .rotationEffect(.degrees(expanded ? 90 : 0))
             }
         }
@@ -113,19 +119,19 @@ struct VerdictBanner: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(FindingWording.sentence(for: finding.kind))
                         .font(.caption)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(DS.Ink.primary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(FindingWording.advice(for: finding.kind))
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "arrow.up.forward.square")
                     .font(.system(size: 9))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(DS.Ink.tertiary)
                     .padding(.top, 2)
             }
             .padding(.horizontal, 12)
@@ -149,14 +155,14 @@ struct VerdictBanner: View {
 
     private func tint(for severity: SystemFinding.Severity) -> Color {
         switch severity {
-        case .serious: return .red
-        case .warning: return .orange
-        case .notable: return .blue
+        case .serious: return DS.Severity.critical
+        case .warning: return DS.Severity.elevated
+        case .notable: return DS.Accent.cpu
         }
     }
 
     private func tint(for found: [SystemFinding]) -> Color {
-        guard let worst = found.first else { return .green }
+        guard let worst = found.first else { return DS.Severity.good }
         return tint(for: worst.severity)
     }
 

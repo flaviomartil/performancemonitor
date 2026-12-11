@@ -82,13 +82,16 @@ private extension NSColor {
 /// accent in the corner, and a hairline gradient edge that brightens on hover.
 struct DashCard<Content: View>: View {
     let accent: Color
+    /// A fixed height keeps a row of cards uniform; nil lets the content decide.
+    let height: CGFloat?
     let content: Content
 
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(accent: Color, @ViewBuilder content: () -> Content) {
+    init(accent: Color, height: CGFloat? = nil, @ViewBuilder content: () -> Content) {
         self.accent = accent
+        self.height = height
         self.content = content()
     }
 
@@ -96,6 +99,7 @@ struct DashCard<Content: View>: View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
         content
             .padding(DS.Space.m)
+            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
             .background {
                 shape.fill(DS.Surface.card)
                     .overlay {
@@ -280,7 +284,7 @@ struct GlowSparkline: View {
         Chart {
             ForEach(values.indices, id: \.self) { i in
                 AreaMark(x: .value("Time", i), y: .value("Value", values[i]))
-                    .foregroundStyle(LinearGradient(colors: [color.opacity(0.32), color.opacity(0.0)],
+                    .foregroundStyle(LinearGradient(colors: [color.opacity(0.24), color.opacity(0.0)],
                                                     startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
                 LineMark(x: .value("Time", i), y: .value("Value", values[i]))
