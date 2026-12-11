@@ -14,7 +14,11 @@ A lightweight macOS menu bar app that gives you real-time system metrics at a gl
   <img src="screenshots/Thermal_Screen.png" width="260" alt="Thermal detail window with per-sensor temperatures">
 </p>
 
-<p align="center"><sub>More screenshots (all detail views and settings) in <a href="screenshots/">screenshots/</a>.</sub></p>
+<p align="center">
+  <img src="screenshots/themes.png" width="900" alt="The same overview in five themes: Default, Dracula, Nord, Catppuccin and Gruvbox">
+</p>
+
+<p align="center"><sub>The same overview in five of the eleven themes. More screenshots (all detail views and settings) in <a href="screenshots/">screenshots/</a>. The network address shown is a placeholder.</sub></p>
 
 ---
 
@@ -113,6 +117,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 - Tiered storage: one second, one minute and one hour resolutions, kept for one hour, 48 hours and 90 days
 - Sleep, wake and thermal throttling marked on the graphs, with the wake reason where the system log gives one that means something
 - A weekly summary notification on Monday morning, off by default
+
+### Themes
+
+- A dark, dashboard look, and eleven themes to choose from in Settings → General: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub, Rosé Pine, and the default
+- A theme applies at once to every window. Dark-only themes keep the app dark; the five that have a light side follow System, Light or Dark
 
 ### Floating panel
 
