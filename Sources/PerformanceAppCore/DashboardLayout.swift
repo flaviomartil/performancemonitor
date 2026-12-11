@@ -10,7 +10,7 @@ public enum DashboardLayout {
     /// The window size at which everything is drawn at its base size.
     static let baseWidth = 1400.0
     static let baseHeight = 880.0
-    static let maximumScale = 1.8
+    static let maximumScale = 2.6
 
     public static func columns(width: Double, tileCount: Int) -> Int {
         let fit = Int((width / minimumTileWidth).rounded(.down))

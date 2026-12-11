@@ -157,6 +157,8 @@ struct DashCard<Content: View>: View {
 
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Padding and corners grow with the dashboard; 1 everywhere else.
+    @Environment(\.dashScale) private var s
 
     init(accent: Color, height: CGFloat? = nil, interactive: Bool = true, @ViewBuilder content: () -> Content) {
         self.accent = accent
@@ -166,9 +168,9 @@ struct DashCard<Content: View>: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.card * s, style: .continuous)
         content
-            .padding(DS.Space.m)
+            .padding(DS.Space.m * s)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
             .background {
                 shape.fill(DS.Surface.card)
@@ -226,10 +228,11 @@ struct DashIconChip: View {
     let systemName: String
     let color: Color
     var size: CGFloat = 24
+    @Environment(\.dashScale) private var s
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous)
+            RoundedRectangle(cornerRadius: DS.Radius.chip * s, style: .continuous)
                 .fill(color.opacity(0.16))
             Image(systemName: systemName)
                 .font(.system(size: size * 0.46, weight: .semibold))
