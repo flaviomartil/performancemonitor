@@ -131,10 +131,10 @@ struct HistoryWindow: View {
         VStack(spacing: 10) {
             Image(systemName: "clock.arrow.circlepath")
                 .font(.system(size: 32))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
             Text(message)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 320)
@@ -282,7 +282,7 @@ private let historyMetrics: [HistoryMetricInfo] = [
     HistoryMetricInfo(metric: .downloadSpeedKBps, title: String(localized: "Download"), icon: "arrow.down.circle", color: MetricTheme.networkDown, formatter: formatSpeed),
     HistoryMetricInfo(metric: .uploadSpeedKBps, title: String(localized: "Upload"), icon: "arrow.up.circle", color: MetricTheme.networkUp, formatter: formatSpeed),
     HistoryMetricInfo(metric: .diskReadKBps, title: String(localized: "Disk Read"), icon: "arrow.down.doc", color: MetricTheme.disk, formatter: formatSpeed),
-    HistoryMetricInfo(metric: .diskWriteKBps, title: String(localized: "Disk Write"), icon: "arrow.up.doc", color: .purple, formatter: formatSpeed),
+    HistoryMetricInfo(metric: .diskWriteKBps, title: String(localized: "Disk Write"), icon: "arrow.up.doc", color: MetricTheme.diskWrite, formatter: formatSpeed),
 ]
 
 // MARK: - Weekly summary card (roadmap 1.3b)
@@ -304,7 +304,7 @@ private struct WeeklySummaryCard: View {
                 if !hasAnyData {
                     Text(String(localized: "No data captured."))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                 } else {
                     ForEach(historyMetrics) { info in
                         if let summary = metricSummaries[info.metric] {
@@ -330,18 +330,18 @@ private struct WeeklySummaryCard: View {
                         info.formatter(summary.peak),
                         summary.peakAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
         }
     }
 
     private var dataUsageLine: some View {
         HStack(spacing: 6) {
             Image(systemName: "chart.bar.doc.horizontal")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .frame(width: 16)
             Text(String(localized: "Data Usage"))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
             Spacer()
             Label(NetworkFormatting.formatDataUsage(bytes: dataUsage.downloadBytes), systemImage: "arrow.down")
                 .font(.caption.monospacedDigit())
@@ -375,13 +375,13 @@ private struct HistoryChartCard: View {
                     if let latest {
                         Text(info.formatter(latest))
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.Ink.secondary)
                     }
                 }
                 if samples.isEmpty {
                     Text(String(localized: "No data captured."))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 90)
                 } else {

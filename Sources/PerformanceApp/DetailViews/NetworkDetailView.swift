@@ -27,20 +27,20 @@ struct NetworkButterflyChart: View {
             HStack(spacing: 4) {
                 VStack(spacing: 0) {
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(formatSpeed(sharedMax)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(formatSpeed(sharedMax)).font(.caption2.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                         Spacer()
-                        Text(formatSpeed(sharedMax / 2)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(formatSpeed(sharedMax / 2)).font(.caption2.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                         Spacer()
                     }
                     .frame(height: 90)
-                    Text(formatSpeed(0)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(formatSpeed(0)).font(.caption2.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .frame(height: 14)
                     VStack(alignment: .trailing, spacing: 0) {
                         Spacer()
-                        Text(formatSpeed(sharedMax / 2)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(formatSpeed(sharedMax / 2)).font(.caption2.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                         Spacer()
-                        Text(formatSpeed(sharedMax)).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(formatSpeed(sharedMax)).font(.caption2.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                     }
                     .frame(height: 90)
                 }
@@ -48,7 +48,7 @@ struct NetworkButterflyChart: View {
                 VStack(spacing: 0) {
                     MetricChart(values: downloadHistory, fixedMax: sharedMax, showAxes: false, showGridLines: true, fillFrame: true, color: MetricTheme.networkDown, style: .area, accessibilityDescription: String(localized: "Download speed history")) { formatSpeed($0) }
                         .frame(height: 90)
-                    Color.primary.opacity(0.25).frame(height: 1).frame(height: 14)
+                    DS.Ink.primary.opacity(0.25).frame(height: 1).frame(height: 14)
                     MetricChart(values: uploadHistory, fixedMax: sharedMax, showAxes: false, showGridLines: true, fillFrame: true, color: MetricTheme.networkUp, style: .area, accessibilityDescription: String(localized: "Upload speed history")) { formatSpeed($0) }
                         .frame(height: 90)
                         .scaleEffect(y: -1)
@@ -128,7 +128,7 @@ struct NetworkDetailView: View {
                             Text(String(localized: "Timeout")).font(.caption).foregroundStyle(DS.Severity.critical)
                         }
                     }
-                    MetricChart(values: engine.pingHistory, unit: "ms", showAxes: true, color: .teal, accessibilityDescription: String(localized: "Ping latency history")) { String(format: "%.0fms", $0) }
+                    MetricChart(values: engine.pingHistory, unit: "ms", showAxes: true, color: DS.Accent.gpu, accessibilityDescription: String(localized: "Ping latency history")) { String(format: "%.0fms", $0) }
                         .frame(height: 60)
                 }
             }
@@ -148,13 +148,13 @@ struct NetworkDetailView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(MetricTheme.networkDown)
                     if engine.topNetworkProcesses.isEmpty {
-                        Text(String(localized: "Measuring…")).font(.caption).foregroundStyle(.secondary)
+                        Text(String(localized: "Measuring…")).font(.caption).foregroundStyle(DS.Ink.secondary)
                     } else {
                         ForEach(engine.topNetworkProcesses) { proc in
                             HStack {
                                 Text(proc.name).font(.caption).lineLimit(1)
                                 Spacer()
-                                Text(formatSpeed(proc.value)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                Text(formatSpeed(proc.value)).font(.caption.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                             }
                         }
                     }
@@ -170,7 +170,7 @@ struct NetworkDetailView: View {
                         InfoButton(text: String(localized: "Ports this Mac is accepting connections on. This reports only; it does not block anything, which is a firewall's job.\n\nWithout an administrator password macOS does not reveal the open files of processes owned by other users, so system services run by root are missing. This is the same limit `lsof` has without `sudo`, and it shows the same ports."))
                     }
                     if engine.listeningPorts.isEmpty {
-                        Text(String(localized: "Nothing is listening.")).font(.caption).foregroundStyle(.secondary)
+                        Text(String(localized: "Nothing is listening.")).font(.caption).foregroundStyle(DS.Ink.secondary)
                     } else {
                         ForEach(engine.listeningPorts) { port in
                             HStack(spacing: 6) {
@@ -182,16 +182,16 @@ struct NetworkDetailView: View {
                                 if let use = ListeningPortList.wellKnownUse(port.port) {
                                     Text(use)
                                         .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Ink.secondary)
                                         .padding(.horizontal, 4).padding(.vertical, 1)
-                                        .background(Color.secondary.opacity(0.12), in: Capsule())
+                                        .background(DS.Ink.secondary.opacity(0.12), in: Capsule())
                                 }
                                 Spacer()
                                 // Almost every port is open on both families;
                                 // saying so once beats two identical rows.
                                 Text(verbatim: port.bothFamilies ? "IPv4/6" : "IPv4")
                                     .font(.caption2.monospacedDigit())
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(DS.Ink.tertiary)
                             }
                         }
                     }
@@ -204,7 +204,7 @@ struct NetworkDetailView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(MetricTheme.networkDown)
                     if engine.connectionCounts.isEmpty {
-                        Text(String(localized: "No open connections.")).font(.caption).foregroundStyle(.secondary)
+                        Text(String(localized: "No open connections.")).font(.caption).foregroundStyle(DS.Ink.secondary)
                     } else {
                         ForEach(engine.connectionCounts) { proc in
                             HStack {
@@ -212,7 +212,7 @@ struct NetworkDetailView: View {
                                     .font(.caption).lineLimit(1)
                                 Spacer()
                                 Text(String(format: String(localized: "%ld connections"), Int(proc.value)))
-                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                    .font(.caption.monospacedDigit()).foregroundStyle(DS.Ink.secondary)
                             }
                         }
                     }
@@ -233,7 +233,7 @@ struct NetworkDetailView: View {
                             Text(String(localized: "Reset Statistics")).font(.caption)
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                     }
                     dataUsageRow(String(localized: "Today"), totals: DataUsageAggregation.today(dataUsage.dailyUsage, now: Date()))
                     dataUsageRow(String(localized: "This Week"), totals: DataUsageAggregation.thisWeek(dataUsage.dailyUsage, now: Date()))
@@ -241,7 +241,7 @@ struct NetworkDetailView: View {
                     if let start = dataUsage.trackingStartDate {
                         Text(String(format: String(localized: "Tracking since %@"), start.formatted(date: .abbreviated, time: .omitted)))
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(DS.Ink.tertiary)
                     }
                 }
             }
@@ -263,7 +263,7 @@ struct NetworkDetailView: View {
         HStack {
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .frame(width: 76, alignment: .leading)
             Spacer()
             Label(NetworkFormatting.formatDataUsage(bytes: totals.downloadBytes), systemImage: "arrow.down")
@@ -295,7 +295,7 @@ struct NetworkDetailView: View {
                         .accessibilityHidden(true)
                     Text(iface.displayName)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                         .accessibilityValue(iface.isPrimary ? String(localized: "primary connection") : "")
                     Spacer()
                     if !isExpanded {
@@ -304,7 +304,7 @@ struct NetworkDetailView: View {
                     }
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(DS.Ink.tertiary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
                 .contentShape(Rectangle())

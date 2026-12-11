@@ -146,7 +146,7 @@ struct ThermalDetailView: View {
 
                     if engine.cpuTemperatureC == nil && engine.gpuTemperatureC == nil && engine.extendedTemperatures.isEmpty {
                         Text("No temperature sensors found for this Mac model.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(DS.Ink.secondary)
                     }
                 }
             }
@@ -166,7 +166,7 @@ struct ThermalDetailView: View {
                                 if engine.fans.count > 1 {
                                     Label(fan.label, systemImage: "fan.fill")
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DS.Ink.secondary)
                                 }
                                 detailRow(String(localized: "Speed"), "\(fan.actual) RPM")
                                 detailRow(String(localized: "Range"), "\(fan.min) – \(fan.max) RPM")
@@ -174,7 +174,7 @@ struct ThermalDetailView: View {
                                     let progress = Double(fan.actual - fan.min) / Double(fan.max - fan.min)
                                     GeometryReader { geo in
                                         ZStack(alignment: .leading) {
-                                            Capsule().fill(Color.secondary.opacity(0.15))
+                                            Capsule().fill(DS.Ink.secondary.opacity(0.15))
                                                 .frame(height: 5)
                                             Capsule().fill(engine.thermalState.color)
                                                 .frame(width: geo.size.width * CGFloat(min(max(progress, 0), 1)), height: 5)
@@ -243,7 +243,7 @@ private struct SensorCategoryRow: View {
                     }
                     Text(label)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                     Spacer()
                     Text(String(format: "%.1f°C", avgCelsius))
                         .font(.caption.monospacedDigit())
@@ -251,7 +251,7 @@ private struct SensorCategoryRow: View {
                         .accessibilityValue(String(format: String(localized: "%@ degrees, %@"), String(format: "%.1f", avgCelsius), severityWord(avgCelsius)))
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(DS.Ink.tertiary)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                         .opacity(sensors.count > 1 ? 1 : 0)
                 }
@@ -265,7 +265,7 @@ private struct SensorCategoryRow: View {
                         HStack {
                             Text(sensor.label)
                                 .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.Ink.secondary)
                             Spacer()
                             Text(String(format: "%.1f°C", sensor.celsius))
                                 .font(.caption2.monospacedDigit())

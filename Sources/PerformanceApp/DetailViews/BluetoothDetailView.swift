@@ -27,7 +27,7 @@ struct BluetoothDetailView: View {
                         Text(isDenied
                              ? String(localized: "Access was denied. Go to System Settings → Privacy & Security → Bluetooth to enable it.")
                              : String(localized: "Allow Performance Monitor to read your paired Bluetooth devices."))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(DS.Ink.secondary)
                             .multilineTextAlignment(.center)
                         if isDenied {
                             Button(String(localized: "Open Privacy Settings")) {
@@ -50,17 +50,17 @@ struct BluetoothDetailView: View {
 
                         if engine.bluetoothDevices.isEmpty {
                             Text(String(localized: "No paired devices found."))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(DS.Ink.secondary)
                         } else {
                             if !connected.isEmpty {
-                                Text(String(localized: "Connected")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                Text(String(localized: "Connected")).font(.caption.weight(.semibold)).foregroundStyle(DS.Ink.secondary)
                                 ForEach(connected) { device in
                                     BluetoothDeviceRow(device: device)
                                 }
                             }
                             if !disconnected.isEmpty {
                                 if !connected.isEmpty { Divider() }
-                                Text(String(localized: "Not connected")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                Text(String(localized: "Not connected")).font(.caption.weight(.semibold)).foregroundStyle(DS.Ink.secondary)
                                 ForEach(disconnected) { device in
                                     BluetoothDeviceRow(device: device)
                                 }
@@ -104,7 +104,7 @@ struct BluetoothDeviceRow: View {
                 .accessibilityValue(pct < 20 ? String(format: String(localized: "%ld percent, low"), pct) : String(format: String(localized: "%ld percent"), pct))
             }
             if !device.isConnected {
-                Circle().fill(Color.secondary.opacity(0.3)).frame(width: 7, height: 7)
+                Circle().fill(DS.Ink.secondary.opacity(0.3)).frame(width: 7, height: 7)
                     .accessibilityHidden(true)
             }
         }

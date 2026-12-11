@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: A dashboard look
+## v1.5.0: A dashboard look *(2026-12-11)*
 
 **Added**
 - **Developer themes.** Settings → General has a new Theme section with Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus Default, which is the look above. A theme applies at once to every window. The five dark-only themes always make the app dark, and the Appearance setting says so; themes that have a light side (Catppuccin, Gruvbox, Solarized, GitHub, Rosé Pine) follow System, Light or Dark as before. The palettes are approximations of the published ones, nudged only where a colour would have been hard to read.
@@ -11,6 +11,9 @@
 - **Dark is the default for new installs.** If you have used the app before and never chose an appearance, nothing changes for you. System, Light and Dark all still work, and the Appearance setting is where it was.
 - Numbers roll instead of snapping when they change, and cards respond to the pointer. Both are switched off under *Reduce motion*.
 - The overview is a little taller (about 50 points) to make room for the larger figures.
+
+**Fixed**
+- **Clicking the Dock icon did nothing.** With no window open it now opens the overview, the same one the menu bar icon and the shortcut open. If a window is already open, it is brought forward as before.
 
 No change to what is measured. With every window closed, idle CPU is unchanged: 1.2% before and after on an M3 Pro, measured interleaved over three 90-second runs each. The overview itself, with its number animations, was not measured while open.
 

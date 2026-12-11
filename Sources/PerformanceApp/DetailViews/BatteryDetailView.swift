@@ -61,7 +61,7 @@ struct BatteryDetailView: View {
                     }
                     if let temp = engine.batteryTemperatureC {
                         HStack {
-                            Text(String(localized: "Temperature")).font(.caption).foregroundStyle(.secondary)
+                            Text(String(localized: "Temperature")).font(.caption).foregroundStyle(DS.Ink.secondary)
                             Spacer()
                             Text(String(format: "%.1f°C", temp))
                                 .font(.caption.monospacedDigit())

@@ -93,7 +93,7 @@ func batterySystemImage(_ pct: Int, charging: Bool = false) -> String {
 
 func detailRow(_ label: String, _ value: String) -> some View {
     HStack {
-        Text(label).font(.caption).foregroundStyle(.secondary)
+        Text(label).font(.caption).foregroundStyle(DS.Ink.secondary)
         Spacer()
         Text(value).font(.caption.monospacedDigit())
     }
@@ -105,7 +105,7 @@ struct EarbudBatteryPill: View {
     init(_ label: String, _ pct: Int) { self.label = label; self.pct = pct }
     var body: some View {
         HStack(spacing: 2) {
-            Text(label).font(.caption2).foregroundStyle(.tertiary)
+            Text(label).font(.caption2).foregroundStyle(DS.Ink.tertiary)
             Text(String(format: "%ld%%", pct)).font(.caption2.monospacedDigit()).foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -179,13 +179,13 @@ struct InfoButton: View {
         Button { showing = true } label: {
             Image(systemName: "info.circle")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(DS.Ink.tertiary)
         }
         .buttonStyle(.plain)
         .popover(isPresented: $showing, arrowEdge: .trailing) {
             Text(text)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(14)
@@ -218,11 +218,11 @@ private struct GlossaryButton: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(entry.title).font(.subheadline.weight(.semibold))
                 if let vendor = entry.vendor {
-                    Text(vendor).font(.caption2).foregroundStyle(.tertiary)
+                    Text(vendor).font(.caption2).foregroundStyle(DS.Ink.tertiary)
                 }
                 Text(entry.description)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if entry.expectedHigh {
                     Label(String(localized: "High usage is normal for this one."),
@@ -233,7 +233,7 @@ private struct GlossaryButton: View {
                 }
                 Text(processName)
                     .font(.caption2.monospaced())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(DS.Ink.tertiary)
                     .padding(.top, 2)
             }
             .padding(14)
@@ -286,7 +286,7 @@ struct ProcessListView: View {
 
             if displayed.isEmpty {
                 Text(paused ? String(localized: "No data captured.") : String(localized: "Loading…"))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(DS.Ink.secondary)
             } else {
                 ForEach(displayed.prefix(engine.settings.topProcessCount)) { proc in
                     VStack(alignment: .leading, spacing: 3) {
@@ -342,7 +342,7 @@ struct ProcessListView: View {
             // starting a few points to their left.
             Image(systemName: "chevron.right")
                 .font(.system(size: 8, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .rotationEffect(.degrees(expanded.contains(proc.id) ? 90 : 0))
                 .frame(width: 9)
                 .opacity(isGroup ? 1 : 0)
@@ -356,10 +356,10 @@ struct ProcessListView: View {
                 // implied by the chevron alone.
                 Text(String(format: String(localized: "%ld processes"), proc.members.count))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 1)
-                    .background(Color.secondary.opacity(0.12), in: Capsule())
+                    .background(DS.Ink.secondary.opacity(0.12), in: Capsule())
             }
             if let known {
                 GlossaryButton(processName: proc.name, entry: known)
@@ -367,12 +367,12 @@ struct ProcessListView: View {
             Spacer()
             Text(String(format: "%.1f%@", proc.value, unit))
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
             if proc.pid > 0 {
                 Button { pendingKill = proc } label: {
                     Image(systemName: "xmark.circle")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.Ink.secondary)
                 }
                 .buttonStyle(.plain)
                 .help(isGroup
@@ -408,15 +408,15 @@ struct ProcessListView: View {
         HStack(spacing: 6) {
             Text(GlossaryStore.shared.entry(for: member.name)?.title ?? member.name)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.secondary)
                 .lineLimit(1)
             Text(verbatim: "\(member.pid)")
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(DS.Ink.tertiary)
             Spacer()
             Text(String(format: "%.1f%@", member.value, unit))
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(DS.Ink.tertiary)
         }
         .padding(.leading, 15)
     }
@@ -448,7 +448,7 @@ struct WiFiSignalBars: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(1...4, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(i <= bars ? color : Color.secondary.opacity(0.25))
+                        .fill(i <= bars ? color : DS.Ink.secondary.opacity(0.25))
                         .frame(width: 7, height: CGFloat(i) * 5 + 4)
                 }
             }
@@ -459,7 +459,7 @@ struct WiFiSignalBars: View {
                     .foregroundStyle(color)
                 Text("\(rssi) dBm")
                     .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.Ink.secondary)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -488,7 +488,7 @@ struct CopyableIPRow: View {
                 .font(.caption2)
                 .foregroundStyle(iconColor)
                 .frame(width: 14)
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.caption).foregroundStyle(DS.Ink.secondary)
             Spacer()
             Text(value).font(.caption.monospacedDigit())
             Button {
