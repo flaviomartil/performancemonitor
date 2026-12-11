@@ -57,6 +57,7 @@ final class ExtraMenuBarController: NSObject {
 
         render()
         registerShortcut()
+        DockReopenDelegate.openOverview = { [weak self] in self?.openPopover() ?? false }
     }
 
     deinit {

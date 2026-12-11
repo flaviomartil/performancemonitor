@@ -28,8 +28,28 @@ final class AppContainer: ObservableObject {
     }
 }
 
+/// Turns a click on the Dock icon into something visible.
+///
+/// macOS reports that click as a "reopen" of an app that is already running. A
+/// menu bar app has no window to bring forward, so without this the click did
+/// nothing at all. With no window open it now opens the overview popover, the
+/// same one the menu bar icon and the shortcut open; if a window is already
+/// open, macOS bringing it forward is the right answer and is left alone.
+final class DockReopenDelegate: NSObject, NSApplicationDelegate {
+    /// Set by `ExtraMenuBarController`, which owns the popover. Returns whether
+    /// there was an icon to anchor the popover to.
+    @MainActor static var openOverview: (() -> Bool)?
+
+    @MainActor
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !flag else { return true }
+        return !(Self.openOverview?() ?? false)
+    }
+}
+
 @main
 struct PerformanceApp: App {
+    @NSApplicationDelegateAdaptor(DockReopenDelegate.self) private var dockDelegate
     @StateObject private var container = AppContainer()
     private var engine: MetricsEngine { container.engine }
     private var updater: UpdateChecker { container.updater }
