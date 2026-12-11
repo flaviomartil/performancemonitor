@@ -84,14 +84,18 @@ struct DashCard<Content: View>: View {
     let accent: Color
     /// A fixed height keeps a row of cards uniform; nil lets the content decide.
     let height: CGFloat?
+    /// Only cards that can be clicked react to the pointer; a hover glow on a
+    /// static section would promise an action that is not there.
+    let interactive: Bool
     let content: Content
 
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(accent: Color, height: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+    init(accent: Color, height: CGFloat? = nil, interactive: Bool = true, @ViewBuilder content: () -> Content) {
         self.accent = accent
         self.height = height
+        self.interactive = interactive
         self.content = content()
     }
 
@@ -115,6 +119,7 @@ struct DashCard<Content: View>: View {
             }
             .contentShape(shape)
             .onHover { inside in
+                guard interactive else { return }
                 if reduceMotion { hovering = inside }
                 else { withAnimation(.easeOut(duration: 0.15)) { hovering = inside } }
             }
@@ -221,6 +226,8 @@ struct HeroValue: View {
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.35), value: text)
+        // "45" and "%" are one reading, not two things to swipe through.
+        .accessibilityElement(children: .combine)
     }
 }
 

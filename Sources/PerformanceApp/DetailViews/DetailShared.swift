@@ -138,7 +138,7 @@ struct SectionCard<Content: View>: View {
         self.content = content()
     }
     var body: some View {
-        DashCard(accent: accent) { content }
+        DashCard(accent: accent, interactive: false) { content }
     }
 }
 

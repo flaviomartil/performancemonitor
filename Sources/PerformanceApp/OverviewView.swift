@@ -92,7 +92,7 @@ struct OverviewView: View {
             OverviewCard(
                 title: String(localized: "Memory"), icon: MetricsEngine.Panel.memory.icon, color: MetricTheme.memory,
                 heroText: String(format: "%.1f", engine.memoryUsedGB),
-                heroUnit: String(format: "/ %.0f GB", engine.memoryTotalGB),
+                heroUnit: String(format: String(localized: "/ %.0f GB"), engine.memoryTotalGB),
                 history: engine.memoryHistory, unit: "GB", fixedMax: max(engine.memoryTotalGB, 1),
                 percentValue: engine.memoryTotalGB > 0 ? (engine.memoryUsedGB / engine.memoryTotalGB) * 100 : 0,
                 style: $memoryStyle, allowGauge: true
@@ -262,14 +262,19 @@ private struct ThermalCard: View {
         Button(action: action) {
             DashCard(accent: state.color, height: cardHeight) {
                 VStack(alignment: .leading, spacing: 6) {
-                    CardHeader(icon: "thermometer.medium", title: String(localized: "Thermal"), color: state.color) {
+                    CardHeader(icon: "thermometer.medium", title: String(localized: "Thermal"), color: state.color) { EmptyView() }
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let top = hottest {
+                            HeroValue(String(format: "%.0f", top), unit: "°C", color: tempColor(top))
+                        }
+                        Spacer(minLength: 2)
+                        // The state word is the card's only non-colour severity signal,
+                        // so it gets its own room rather than competing with the title.
                         HStack(spacing: 4) {
                             Circle().fill(state.color).frame(width: 6, height: 6).accessibilityHidden(true)
-                            Text(state.label).font(.caption2).foregroundStyle(DS.Ink.secondary).lineLimit(1)
+                            Text(state.label).font(.caption2).foregroundStyle(DS.Ink.secondary)
+                                .lineLimit(1).minimumScaleFactor(0.8)
                         }
-                    }
-                    if let top = hottest {
-                        HeroValue(String(format: "%.0f", top), unit: "°C", color: tempColor(top))
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         if let t = cpuTemp { tempRow("cpu", String(localized: "CPU"), t) }

@@ -20,7 +20,7 @@ struct MemoryDetailView: View {
             SectionCard {
                 VStack(alignment: .leading, spacing: 8) {
                     HeroValue(String(format: "%.2f", engine.memoryUsedGB),
-                              unit: String(format: "/ %.2f GB", engine.memoryTotalGB),
+                              unit: String(format: String(localized: "/ %.2f GB"), engine.memoryTotalGB),
                               color: MetricTheme.memory, size: 34)
                     MetricChart(values: engine.memoryHistory, unit: "GB", fixedMax: max(engine.memoryTotalGB, 1), color: MetricTheme.memory, style: style, accessibilityDescription: String(localized: "Memory usage history")) { String(format: "%.1f GB", $0) }
                         .frame(height: 110)
