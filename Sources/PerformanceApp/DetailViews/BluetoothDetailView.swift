@@ -11,9 +11,7 @@ struct BluetoothDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label(String(localized: "Bluetooth"), systemImage: "dot.radiowaves.left.and.right")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.blue)
+                DetailHeader(icon: "dot.radiowaves.left.and.right", title: String(localized: "Bluetooth"), color: DS.Accent.bluetooth)
                 Spacer()
                 InfoButton(text: String(localized: "Paired devices are read from the IOBluetooth framework — all devices you have ever paired, whether connected or not.\n\nBattery percentage is read from the IOHIDDevice registry for devices that expose it (Apple peripherals: AirPods, Magic Mouse, Magic Keyboard, etc.). Third-party peripherals may not expose battery data."))
             }
@@ -23,7 +21,7 @@ struct BluetoothDetailView: View {
                     let isDenied = engine.bluetoothAuthState == .denied || engine.bluetoothAuthState == .restricted
                     VStack(spacing: 12) {
                         Image(systemName: "hand.raised.fill")
-                            .font(.largeTitle).foregroundStyle(.blue)
+                            .font(.largeTitle).foregroundStyle(DS.Accent.bluetooth)
                         Text(String(localized: "Bluetooth Access Required"))
                             .font(.subheadline.weight(.semibold))
                         Text(isDenied
@@ -83,7 +81,7 @@ struct BluetoothDeviceRow: View {
         HStack(spacing: 8) {
             Image(systemName: device.icon)
                 .font(.system(size: 13))
-                .foregroundStyle(device.isConnected ? .blue : .secondary)
+                .foregroundStyle(device.isConnected ? DS.Accent.bluetooth : DS.Ink.secondary)
                 .frame(width: 18)
                 .accessibilityHidden(true)
             Text(device.name).font(.caption).lineLimit(1)
@@ -100,7 +98,7 @@ struct BluetoothDeviceRow: View {
                     Image(systemName: batterySystemImage(pct)).font(.caption2)
                     Text(String(format: "%ld%%", pct)).font(.caption.monospacedDigit())
                 }
-                .foregroundStyle(pct < 20 ? .red : .secondary)
+                .foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Battery"))
                 .accessibilityValue(pct < 20 ? String(format: String(localized: "%ld percent, low"), pct) : String(format: String(localized: "%ld percent"), pct))

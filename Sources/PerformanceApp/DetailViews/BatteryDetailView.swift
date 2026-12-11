@@ -10,19 +10,16 @@ struct BatteryDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(String(localized: "Battery"), systemImage: batterySystemImage(
+            DetailHeader(icon: batterySystemImage(
                 engine.batteryPercent ?? 100,
                 charging: engine.batteryIsCharging
-            ))
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(MetricTheme.battery)
+            ), title: String(localized: "Battery"), color: MetricTheme.battery)
 
             SectionCard {
                 VStack(alignment: .leading, spacing: 8) {
                     if let percent = engine.batteryPercent {
-                        Text(String(format: "%ld%%", percent))
-                            .font(.system(size: 28, weight: .bold, design: .rounded))
-                            .foregroundStyle(MetricTheme.battery)
+                        HeroValue(String(format: "%ld", percent), unit: "%", color: MetricTheme.battery, size: 36)
+                        DashBar(fraction: Double(percent) / 100, color: MetricTheme.battery, height: 8)
                     }
                     detailRow(String(localized: "Source"), engine.powerSourceName)
                     detailRow(String(localized: "State"), engine.batteryIsCharging ? String(localized: "Charging") : String(localized: "Discharging"))

@@ -18,13 +18,13 @@ private struct DiskButterflyChart: View {
             HStack {
                 Label(formatSpeed(readSpeed), systemImage: "arrow.down")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.indigo)
+                    .foregroundStyle(DS.Accent.disk)
                 Text(String(localized: "Read")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text(String(localized: "Write")).font(.caption).foregroundStyle(.secondary)
                 Label(formatSpeed(writeSpeed), systemImage: "arrow.up")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.purple)
+                    .foregroundStyle(DS.Accent.diskWrite)
             }
             HStack(spacing: 4) {
                 VStack(spacing: 0) {
@@ -48,10 +48,10 @@ private struct DiskButterflyChart: View {
                 }
                 .frame(width: 56)
                 VStack(spacing: 0) {
-                    MetricChart(values: readHistory, fixedMax: sharedMax, showAxes: false, showGridLines: true, fillFrame: true, color: .indigo, style: .area, accessibilityDescription: String(localized: "Disk read speed history")) { formatSpeed($0) }
+                    MetricChart(values: readHistory, fixedMax: sharedMax, showAxes: false, showGridLines: true, fillFrame: true, color: DS.Accent.disk, style: .area, accessibilityDescription: String(localized: "Disk read speed history")) { formatSpeed($0) }
                         .frame(height: 90)
                     Color.primary.opacity(0.25).frame(height: 1).frame(height: 14)
-                    MetricChart(values: writeHistory, fixedMax: sharedMax, showAxes: false, showGridLines: true, fillFrame: true, color: .purple, style: .area, accessibilityDescription: String(localized: "Disk write speed history")) { formatSpeed($0) }
+                    MetricChart(values: writeHistory, fixedMax: sharedMax, showAxes: false, showGridLines: true, fillFrame: true, color: DS.Accent.diskWrite, style: .area, accessibilityDescription: String(localized: "Disk write speed history")) { formatSpeed($0) }
                         .frame(height: 90)
                         .scaleEffect(y: -1)
                 }
@@ -66,9 +66,7 @@ struct DiskDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(String(localized: "Disk"), systemImage: MetricsEngine.Panel.disk.icon)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(MetricTheme.disk)
+            DetailHeader(icon: MetricsEngine.Panel.disk.icon, title: String(localized: "Disk"), color: MetricTheme.disk)
 
             SectionCard {
                 VStack(alignment: .leading, spacing: 8) {
@@ -79,7 +77,7 @@ struct DiskDetailView: View {
                             let ok = smart == "Verified"
                             Label(ok ? String(localized: "SMART OK") : smart, systemImage: ok ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(ok ? .green : .red)
+                                .foregroundStyle(ok ? DS.Severity.good : DS.Severity.critical)
                         }
                     }
                     if let wear = engine.diskWearInfo {
@@ -172,17 +170,6 @@ private struct DiskUsageBar: View {
     let total: Double
 
     var body: some View {
-        GeometryReader { geo in
-            HStack(spacing: 0) {
-                Rectangle()
-                    .fill(Color.indigo)
-                    .frame(width: max(2, geo.size.width * used / max(total, 1)))
-                Rectangle()
-                    .fill(Color.gray.opacity(0.15))
-            }
-        }
-        .frame(height: 14)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+        DashBar(fraction: used / max(total, 1), color: DS.Accent.disk, height: 10)
     }
 }

@@ -12,18 +12,16 @@ struct MemoryDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label(String(localized: "Memory"), systemImage: MetricsEngine.Panel.memory.icon)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(MetricTheme.memory)
+                DetailHeader(icon: MetricsEngine.Panel.memory.icon, title: String(localized: "Memory"), color: MetricTheme.memory)
                 Spacer()
                 ChartStylePicker(style: $style)
             }
 
             SectionCard {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(String(format: String(localized: "%@ GB / %@ GB"), String(format: "%.2f", engine.memoryUsedGB), String(format: "%.2f", engine.memoryTotalGB)))
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(MetricTheme.memory)
+                    HeroValue(String(format: "%.2f", engine.memoryUsedGB),
+                              unit: String(format: "/ %.2f GB", engine.memoryTotalGB),
+                              color: MetricTheme.memory, size: 34)
                     MetricChart(values: engine.memoryHistory, unit: "GB", fixedMax: max(engine.memoryTotalGB, 1), color: MetricTheme.memory, style: style, accessibilityDescription: String(localized: "Memory usage history")) { String(format: "%.1f GB", $0) }
                         .frame(height: 110)
                     HStack(spacing: 4) {

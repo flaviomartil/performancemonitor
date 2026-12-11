@@ -77,13 +77,14 @@ struct MetricChart: View {
                         y: .value(unit, value)
                     )
                     .foregroundStyle(
-                        LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: [color.opacity(0.28), color.opacity(0.0)], startPoint: .top, endPoint: .bottom)
                     )
                     LineMark(
                         x: .value("Time", index),
                         y: .value(unit, value)
                     )
                     .foregroundStyle(color)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
                 case .line:
                     LineMark(
@@ -91,6 +92,7 @@ struct MetricChart: View {
                         y: .value(unit, value)
                     )
                     .foregroundStyle(color)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
                 case .bar:
                     BarMark(
@@ -102,12 +104,12 @@ struct MetricChart: View {
             }
             if showAxes {
                 RuleMark(y: .value("Current", currentValue))
-                    .foregroundStyle(Color.secondary.opacity(0.5))
+                    .foregroundStyle(color.opacity(0.45))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .annotation(position: .top, alignment: .trailing) {
                         Text(valueFormatter(currentValue))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(color)
                     }
             }
         }
@@ -116,18 +118,19 @@ struct MetricChart: View {
         .chartYAxis {
             if showAxes {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
-                    AxisGridLine()
+                    AxisGridLine().foregroundStyle(DS.hairline)
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
                             Text(valueFormatter(v))
                                 .font(.caption2)
+                                .foregroundStyle(DS.Ink.tertiary)
                         }
                     }
                 }
             } else if showGridLines {
                 // No labels — use trailing position so no left margin is reserved
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
-                    AxisGridLine()
+                    AxisGridLine().foregroundStyle(DS.hairline)
                 }
             } else {
                 AxisMarks { _ in }
