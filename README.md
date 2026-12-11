@@ -2,7 +2,7 @@
 
 A lightweight macOS menu bar app that gives you real-time system metrics at a glance (CPU, memory, network, disk, GPU, battery, and Bluetooth), all in a clean popover interface. More at **[perfmon.knhome.nl](https://perfmon.knhome.nl)**.
 
-[![CI](https://github.com/inequitas/performancemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/inequitas/performancemonitor/actions/workflows/ci.yml) ![macOS](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.10-orange) ![Version](https://img.shields.io/badge/version-1.2.0-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green) [![Sponsor](https://img.shields.io/badge/%E2%9D%A4-Sponsor-ea4aaa)](https://github.com/sponsors/inequitas)
+[![CI](https://github.com/inequitas/performancemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/inequitas/performancemonitor/actions/workflows/ci.yml) ![macOS](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.10-orange) ![Version](https://img.shields.io/badge/version-1.5.0-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green) [![Sponsor](https://img.shields.io/badge/%E2%9D%A4-Sponsor-ea4aaa)](https://github.com/sponsors/inequitas)
 
 <p align="center">
   <img src="screenshots/demo.gif" width="420" alt="Performance Monitor in use: live metrics in the menu bar, the overview popover with CPU, memory, disk, thermal, GPU, battery, network and Bluetooth cards, and the CPU detail window with per-core usage and top processes">
@@ -30,6 +30,8 @@ A lightweight macOS menu bar app that gives you real-time system metrics at a gl
 ---
 
 ## What's new
+
+**v1.5.0** — a new look and developer themes. Every window shares one dark, dashboard-style design, and Settings → General has eleven themes: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus the default. Clicking the Dock icon now opens the overview. Nothing about what is measured changed, and idle CPU is the same. The [changelog](CHANGELOG.md) has the details.
 
 **v1.3.1** — the menu bar readout was drawn in white whatever the menu bar looked like, so it was unreadable on a light one and never followed a theme change. It is now drawn the way system status items are, and macOS retints it per appearance. Found and fixed by [@aleksanderprokofiev-cmd](https://github.com/aleksanderprokofiev-cmd). The Shortcuts actions that v1.3.0 announced never ran and have been withdrawn; the [changelog](CHANGELOG.md) explains why.
 

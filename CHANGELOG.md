@@ -12,6 +12,9 @@
 - Numbers roll instead of snapping when they change, and cards respond to the pointer. Both are switched off under *Reduce motion*.
 - The overview is a little taller (about 50 points) to make room for the larger figures.
 
+**Fixed**
+- **Clicking the Dock icon did nothing.** With no window open it now opens the overview, the same one the menu bar icon and the shortcut open. If a window is already open, it is brought forward as before.
+
 No change to what is measured. With every window closed, idle CPU is unchanged: 1.2% before and after on an M3 Pro, measured interleaved over three 90-second runs each. The overview itself, with its number animations, was not measured while open.
 
 ## v1.4.0: Memory, measured properly *(2026-12-06)*
