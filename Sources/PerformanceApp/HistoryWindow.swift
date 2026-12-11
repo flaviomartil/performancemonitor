@@ -48,7 +48,7 @@ struct HistoryWindow: View {
             // WindowVisibilityAccessor for the measurements behind this.
             if isContentVisible {
                 header
-                Divider()
+                DS.hairline.frame(height: 1)
                 content
             } else {
                 Color.clear
@@ -56,7 +56,7 @@ struct HistoryWindow: View {
         }
         .frame(minWidth: 480, idealWidth: 520, minHeight: 560, idealHeight: 640)
         .navigationTitle(String(localized: "History"))
-        .background(.regularMaterial)
+        .background(DS.Surface.background)
         .background(HistoryWindowFocuser(settings: engine.settings,
                                          isContentVisible: $isContentVisible))
         .preferredColorScheme(engine.settings.preferredColorScheme)
@@ -233,8 +233,8 @@ extension HistoryChartCard {
     static func tint(for kind: SystemEvent.Kind) -> Color {
         switch kind {
         case .sleep:      return .secondary
-        case .wake:       return .blue
-        case .throttling: return .orange
+        case .wake:       return DS.Accent.cpu
+        case .throttling: return DS.Severity.elevated
         }
     }
 
@@ -364,7 +364,7 @@ private struct HistoryChartCard: View {
     private var latest: Double? { samples.last?.avg }
 
     var body: some View {
-        SectionCard {
+        SectionCard(accent: info.color) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Label(info.title, systemImage: info.icon)
