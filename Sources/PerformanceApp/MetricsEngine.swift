@@ -304,7 +304,9 @@ final class MetricsEngine: ObservableObject {
     // at all, so it isn't part of this gate. Nothing that feeds the menu bar
     // depends on these four published arrays, so MenuBarConfig-driven metrics
     // are unaffected and keep sampling every tick regardless of visibility.
-    private var visiblePanels: Set<Panel> = []
+    private var viewers = ViewerGate<Panel>()
+    /// What the dashboard has asked to be sampled, so a change can be applied as a difference.
+    private var dashboardPanels: Set<Panel> = []
 
     /// Called by `DetailWindow` (via `WindowFloatAccessor`) whenever one of its
     /// windows becomes visible or invisible (open/close, occlusion, miniaturize).
@@ -314,12 +316,24 @@ final class MetricsEngine: ObservableObject {
 
     /// True when something that shows Bluetooth devices is on screen.
     private var bluetoothIsOnScreen: Bool {
-        popoverVisible || visiblePanels.contains(.bluetooth)
+        popoverVisible || viewers.isVisible(.bluetooth)
     }
 
     /// True when something shows the interface list, gateways or DNS servers.
     private var networkDetailIsOnScreen: Bool {
-        popoverVisible || visiblePanels.contains(.network)
+        popoverVisible || viewers.isVisible(.network)
+    }
+
+    /// The dashboard window reports which metrics it is currently showing.
+    /// An empty set means it is closed, hidden or covered.
+    func setDashboardPanels(_ panels: Set<Panel>) {
+        for panel in panels.subtracting(dashboardPanels) {
+            setPanelVisible(true, for: panel, source: .dashboard)
+        }
+        for panel in dashboardPanels.subtracting(panels) {
+            setPanelVisible(false, for: panel, source: .dashboard)
+        }
+        dashboardPanels = panels
     }
 
     func setPopoverVisible(_ visible: Bool) {
@@ -333,10 +347,22 @@ final class MetricsEngine: ObservableObject {
         applyNetwork()
     }
 
-    func setPanelVisible(_ visible: Bool, for kind: Panel) {
-        let changed = visible ? visiblePanels.insert(kind).inserted : visiblePanels.remove(kind) != nil
-        guard changed else { return }
+    func setPanelVisible(_ visible: Bool, for kind: Panel, source: ViewerSource = .detail) {
+        let detailWas = viewers.isVisible(kind, source: .detail)
+        let changed = viewers.set(visible, item: kind, source: source)
+        let detailNow = viewers.isVisible(kind, source: .detail)
 
+        // Work that anyone showing this metric needs starts when the first viewer
+        // arrives and stops when the last one leaves, so a detail window closing
+        // does not switch off what the dashboard still shows.
+        if changed { applySharedVisibility(visible, for: kind) }
+        // Work only a detail window shows (per-process rates, listening ports,
+        // per-domain power) follows the detail windows alone, so a dashboard that
+        // shows none of it does not pay for it.
+        if detailNow != detailWas { applyDetailVisibility(detailNow, for: kind) }
+    }
+
+    private func applySharedVisibility(_ visible: Bool, for kind: Panel) {
         switch kind {
         case .cpu, .memory:
             if visible {
@@ -346,38 +372,52 @@ final class MetricsEngine: ObservableObject {
         case .network:
             if visible {
                 applyNetwork()
+                // Latency is shown by the Network detail window and the dashboard,
+                // so the probe runs while either is on screen.
+                startPingTimer()
+            } else {
+                stopPingTimer()
+            }
+        case .disk:
+            if visible { updateVolumes() }
+        case .bluetooth:
+            if visible { bluetoothSampler.resetThrottle() }
+        case .thermal:
+            // The per-sensor set is shown by the Thermal window and the dashboard.
+            // Force an immediate full read on open so it never shows a blank or
+            // stale grid while waiting for the next tick.
+            if visible {
+                smcSampler.resetThrottle()
+                updateSMC(forceExtended: true)
+            }
+        default:
+            break
+        }
+    }
+
+    private func applyDetailVisibility(_ visible: Bool, for kind: Panel) {
+        switch kind {
+        case .network:
+            if visible {
                 networkProcessSampler.resetThrottle()
                 updateNetworkProcesses()
                 portSampler.resetThrottle()
                 updatePorts()
-                // Latency is only ever displayed by the Network detail window,
-                // so the probe only runs while that window is on screen.
-                startPingTimer()
             } else {
                 // Drop the rate baseline so the next visible sample starts
                 // fresh instead of averaging over the whole invisible span.
                 networkProcessSampler.invalidateBaseline()
-                stopPingTimer()
             }
         case .disk:
             if visible {
-                updateVolumes()
                 diskProcessSampler.resetThrottle()
                 updateDiskProcesses()
             } else {
-                // Same reasoning as .network: drop the rate baseline so the next
-                // visible sample starts fresh.
+                // Same reasoning as .network: drop the rate baseline.
                 diskProcessSampler.invalidateBaseline()
             }
-        case .bluetooth:
-            if visible { bluetoothSampler.resetThrottle() }
         case .thermal:
-            // Only the Thermal window needs the full per-sensor set. Force an
-            // immediate full read on open so it never shows a blank/stale grid
-            // while waiting for the next tick.
             if visible {
-                smcSampler.resetThrottle()
-                updateSMC(forceExtended: true)
                 powerSampler.resetThrottle()
                 updatePower()
             } else {
@@ -560,7 +600,7 @@ final class MetricsEngine: ObservableObject {
             guard let self else { return }
             self.pingHistory = []
             // Only re-arm if someone is actually looking at the result.
-            if self.visiblePanels.contains(.network) { self.startPingTimer() }
+            if self.viewers.isVisible(.network) { self.startPingTimer() }
         }
         settings.onPublicIPEnabledChanged = { [weak self] enabled in
             if enabled { self?.fetchPublicIP() } else { self?.publicIP = nil }
@@ -855,7 +895,7 @@ final class MetricsEngine: ObservableObject {
     private func updateVolumes() {
         // Only the Disk window lists volumes, and enumerating them touches the
         // filesystem for every mount. Nothing else reads this.
-        guard visiblePanels.contains(.disk) else { return }
+        guard viewers.isVisible(.disk) else { return }
         let currentVolumes = diskSampler.volumes()
         if volumes != currentVolumes { volumes = currentVolumes }
     }
@@ -865,7 +905,7 @@ final class MetricsEngine: ObservableObject {
     private func updateProcesses() {
         // ps is only sampled while the CPU or Memory detail window is open —
         // see `setPanelVisible`. The sampler itself throttles to a 3s cadence.
-        guard visiblePanels.contains(.cpu) || visiblePanels.contains(.memory) else { return }
+        guard viewers.isVisible(.cpu) || viewers.isVisible(.memory) else { return }
         let count = settings.topProcessCount
         Task { @MainActor [weak self] in
             guard let self, let snap = await self.processSampler.sample(topCount: count, owners: GlossaryStore.shared.owners) else { return }
@@ -879,7 +919,7 @@ final class MetricsEngine: ObservableObject {
     private func updateNetworkProcesses() {
         // nettop is only sampled while the Network detail window is open —
         // see `setPanelVisible`. The sampler itself throttles to a 3s cadence.
-        guard visiblePanels.contains(.network) else { return }
+        guard viewers.isVisible(.network, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self,
                   let list = await self.networkProcessSampler.sample(topCount: self.settings.topProcessCount)
@@ -893,7 +933,7 @@ final class MetricsEngine: ObservableObject {
     private func updateDiskProcesses() {
         // proc_pid_rusage is only swept while the Disk detail window is open —
         // see `setPanelVisible`. The sampler itself throttles to a 3s cadence.
-        guard visiblePanels.contains(.disk) else { return }
+        guard viewers.isVisible(.disk, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self,
                   let list = await self.diskProcessSampler.sample(topCount: self.settings.topProcessCount)
@@ -1063,7 +1103,7 @@ final class MetricsEngine: ObservableObject {
     // churn on arrays nobody is observing. `forceExtended` covers the instant
     // the Thermal window opens, before the next scheduled tick.
     private func updateSMC(forceExtended: Bool = false) {
-        let extended = forceExtended || visiblePanels.contains(.thermal)
+        let extended = forceExtended || viewers.isVisible(.thermal)
         // One extra SMC key, and only for whoever put watts in their menu bar.
         let includePower = settings.isEnabled(.power)
         Task { @MainActor [weak self] in
@@ -1085,7 +1125,7 @@ final class MetricsEngine: ObservableObject {
     }
 
     private func updatePorts() {
-        guard visiblePanels.contains(.network) else { return }
+        guard viewers.isVisible(.network, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self,
                   let snapshot = await self.portSampler.sample(owners: GlossaryStore.shared.owners)
@@ -1146,7 +1186,7 @@ final class MetricsEngine: ObservableObject {
     // throttles to a 2s cadence and needs one prior sample to form a delta, so
     // the first value appears ~2s after the window opens.
     private func updatePower() {
-        guard visiblePanels.contains(.thermal) else { return }
+        guard viewers.isVisible(.thermal, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self, let s = await self.powerSampler.sample() else { return }
             self.cpuPowerWatts  = s.cpuWatts

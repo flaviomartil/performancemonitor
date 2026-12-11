@@ -88,6 +88,12 @@ struct PerformanceApp: App {
         }
         .windowResizability(.contentSize)
 
+        Window(String(localized: "Dashboard"), id: "dashboard") {
+            DashboardView(engine: engine)
+        }
+        .defaultSize(width: 1280, height: 800)
+        .windowResizability(.contentMinSize)
+
         Window(String(localized: "History"), id: "history") {
             HistoryWindow(engine: engine)
         }

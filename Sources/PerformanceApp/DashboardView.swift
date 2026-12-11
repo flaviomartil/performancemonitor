@@ -1,0 +1,163 @@
+import SwiftUI
+import AppKit
+import PerformanceAppCore
+
+/// The all-metrics dashboard: one window with every metric at once, meant to sit
+/// on a second monitor or take a whole display in full screen.
+///
+/// It is a normal window, not a panel, so macOS gives it the full-screen button
+/// and its own Space. Everything is sized from the window: columns follow the
+/// width, tile height fills the height when it can, and type and charts scale up
+/// with the window so it stays readable from across a desk.
+///
+/// Like every window that observes the engine, its content is unmounted while
+/// the window is not on screen, and it tells the engine which metrics it shows
+/// so their samplers run only then. See `WindowVisibilityAccessor`.
+struct DashboardView: View {
+    @ObservedObject var engine: MetricsEngine
+    @Environment(\.openWindow) private var openWindow
+
+    @State private var isContentVisible = true
+    @State private var window: NSWindow?
+    @AppStorage("dashboard.keepOnTop") private var keepOnTop = false
+
+    private static let gap: CGFloat = 14
+    private static let minimumTileHeight: CGFloat = 270
+
+    /// What the popover shows, in the same order: the user's panel order, minus
+    /// what they hid, and no battery tile on a Mac without a battery.
+    private var panels: [MetricsEngine.Panel] {
+        engine.settings.panelOrder.filter { panel in
+            !engine.settings.hiddenPanels.contains(panel)
+                && (panel != .battery || engine.batteryPercent != nil)
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if isContentVisible { content } else { Color.clear }
+        }
+        .frame(minWidth: 760, minHeight: 520)
+        .background(DS.Surface.background)
+        .themed(engine.settings)
+        .background(WindowVisibilityAccessor(
+            isVisible: $isContentVisible,
+            configure: { win in
+                window = win
+                // The title bar is transparent so the dashboard runs edge to edge;
+                // the traffic lights float over the header's top padding.
+                win.titlebarAppearsTransparent = true
+                win.titleVisibility = .hidden
+                win.styleMask.insert(.fullSizeContentView)
+                win.collectionBehavior.insert(.fullScreenPrimary)
+                // Reopens on the display and at the size it was left, which on a
+                // second monitor is the whole point.
+                win.setFrameAutosaveName("PMDashboard")
+                win.level = keepOnTop ? .floating : .normal
+            },
+            onVisibilityChange: { visible in
+                engine.setDashboardPanels(visible ? Set(panels) : [])
+            },
+            onClose: { win in
+                restoreAccessoryPolicyIfLastWindow(besides: win, settings: engine.settings)
+            }
+        ))
+        .appColorScheme(engine.settings)
+        .onChange(of: panels) { _, now in
+            engine.setDashboardPanels(isContentVisible ? Set(now) : [])
+        }
+        .onChange(of: keepOnTop) { _, on in
+            window?.level = on ? .floating : .normal
+        }
+    }
+
+    private var content: some View {
+        GeometryReader { geo in
+            let scale = CGFloat(DashboardLayout.scale(width: geo.size.width, height: geo.size.height))
+            let columns = DashboardLayout.columns(width: geo.size.width, tileCount: panels.count)
+            let rows = DashboardLayout.rows(tileCount: panels.count, columns: columns)
+            // What the padding, header and verdict take (the last two grow with the
+            // scale), so what is left can be shared out between the rows.
+            let chrome = 82 + 63 * scale
+            let tileHeight = CGFloat(DashboardLayout.tileHeight(
+                available: Double(geo.size.height - chrome),
+                rows: rows, gap: Double(Self.gap), minimum: Double(Self.minimumTileHeight)))
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: Self.gap) {
+                    header(scale: scale)
+                    VerdictBanner(engine: engine, alerts: engine.alerts, openPanel: openDetail)
+                        .environment(\.dashScale, scale)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.gap), count: columns),
+                              spacing: Self.gap) {
+                        ForEach(panels) { panel in
+                            tile(for: panel, height: tileHeight)
+                                .contentShape(Rectangle())
+                                .onTapGesture { openDetail(panel) }
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityAction(.default) { openDetail(panel) }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 34)
+                .padding(.bottom, 20)
+            }
+            .environment(\.dashScale, scale)
+        }
+    }
+
+    private func header(scale: CGFloat) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(String(localized: "Dashboard"))
+                .font(.system(size: 26 * scale, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+            Spacer()
+            Button {
+                keepOnTop.toggle()
+            } label: {
+                Label(String(localized: "Keep on top"), systemImage: keepOnTop ? "pin.fill" : "pin")
+                    .font(.system(size: 12 * scale, weight: .medium))
+                    .foregroundStyle(keepOnTop ? DS.Accent.cpu : DS.Ink.secondary)
+                    .padding(.horizontal, 12 * scale)
+                    .padding(.vertical, 6 * scale)
+                    .background(Capsule().fill(DS.Surface.raised))
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(keepOnTop ? .isSelected : [])
+        }
+    }
+
+    @ViewBuilder
+    private func tile(for panel: MetricsEngine.Panel, height: CGFloat) -> some View {
+        switch panel {
+        case .cpu:       CPUTile(engine: engine, height: height)
+        case .memory:    MemoryTile(engine: engine, height: height)
+        case .disk:      DiskTile(engine: engine, height: height)
+        case .network:   NetworkTile(engine: engine, height: height)
+        case .gpu:       GPUTile(engine: engine, height: height)
+        case .thermal:   ThermalTile(engine: engine, height: height)
+        case .battery:   BatteryTile(engine: engine, height: height)
+        case .bluetooth: BluetoothTile(engine: engine, height: height)
+        }
+    }
+
+    private func openDetail(_ panel: MetricsEngine.Panel) {
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "detail", value: panel)
+    }
+}
+
+// MARK: - Scale
+
+private struct DashScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// How much bigger than its base size the dashboard is drawn, from its window.
+    var dashScale: CGFloat {
+        get { self[DashScaleKey.self] }
+        set { self[DashScaleKey.self] = newValue }
+    }
+}

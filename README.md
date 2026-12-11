@@ -125,6 +125,17 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 - A dark, dashboard look, and eleven themes to choose from in Settings → General: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub, Rosé Pine, and the default
 - A theme applies at once to every window. Dark-only themes keep the app dark; the five that have a light side follow System, Light or Dark
 
+### Dashboard
+
+- One window with every metric at once, built for a second monitor: it takes a whole display in full screen, reopens where you left it, and everything scales up with the window
+- Each tile has a full chart and the detail behind the number; CPU and Memory add their top processes. It follows your panel order, your theme and your Appearance setting
+
+<p align="center">
+  <img src="screenshots/dashboard.png" width="900" alt="The dashboard window: CPU, Memory, Disk, Thermal, GPU, Battery, Network and Bluetooth tiles with charts">
+</p>
+
+<p align="center"><sub>Process names, devices and network addresses in this image are samples.</sub></p>
+
 ### Floating panel
 
 - A small always-on-top readout that stays visible over full-screen apps, for watching temperature during a game or a render
