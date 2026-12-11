@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: A dashboard look
+## v1.5.0: A dashboard look *(2026-12-11)*
 
 **Added**
 - **Developer themes.** Settings → General has a new Theme section with Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus Default, which is the look above. A theme applies at once to every window. The five dark-only themes always make the app dark, and the Appearance setting says so; themes that have a light side (Catppuccin, Gruvbox, Solarized, GitHub, Rosé Pine) follow System, Light or Dark as before. The palettes are approximations of the published ones, nudged only where a colour would have been hard to read.
