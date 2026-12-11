@@ -348,11 +348,21 @@ final class MetricsEngine: ObservableObject {
     }
 
     func setPanelVisible(_ visible: Bool, for kind: Panel, source: ViewerSource = .detail) {
-        // Only the moment a panel goes from nobody watching to somebody (or back)
-        // starts or stops its samplers, so a detail window closing does not
-        // switch off what the dashboard still shows.
-        guard viewers.set(visible, item: kind, source: source) else { return }
+        let detailWas = viewers.isVisible(kind, source: .detail)
+        let changed = viewers.set(visible, item: kind, source: source)
+        let detailNow = viewers.isVisible(kind, source: .detail)
 
+        // Work that anyone showing this metric needs starts when the first viewer
+        // arrives and stops when the last one leaves, so a detail window closing
+        // does not switch off what the dashboard still shows.
+        if changed { applySharedVisibility(visible, for: kind) }
+        // Work only a detail window shows (per-process rates, listening ports,
+        // per-domain power) follows the detail windows alone, so a dashboard that
+        // shows none of it does not pay for it.
+        if detailNow != detailWas { applyDetailVisibility(detailNow, for: kind) }
+    }
+
+    private func applySharedVisibility(_ visible: Bool, for kind: Panel) {
         switch kind {
         case .cpu, .memory:
             if visible {
@@ -362,38 +372,52 @@ final class MetricsEngine: ObservableObject {
         case .network:
             if visible {
                 applyNetwork()
+                // Latency is shown by the Network detail window and the dashboard,
+                // so the probe runs while either is on screen.
+                startPingTimer()
+            } else {
+                stopPingTimer()
+            }
+        case .disk:
+            if visible { updateVolumes() }
+        case .bluetooth:
+            if visible { bluetoothSampler.resetThrottle() }
+        case .thermal:
+            // The per-sensor set is shown by the Thermal window and the dashboard.
+            // Force an immediate full read on open so it never shows a blank or
+            // stale grid while waiting for the next tick.
+            if visible {
+                smcSampler.resetThrottle()
+                updateSMC(forceExtended: true)
+            }
+        default:
+            break
+        }
+    }
+
+    private func applyDetailVisibility(_ visible: Bool, for kind: Panel) {
+        switch kind {
+        case .network:
+            if visible {
                 networkProcessSampler.resetThrottle()
                 updateNetworkProcesses()
                 portSampler.resetThrottle()
                 updatePorts()
-                // Latency is only ever displayed by the Network detail window,
-                // so the probe only runs while that window is on screen.
-                startPingTimer()
             } else {
                 // Drop the rate baseline so the next visible sample starts
                 // fresh instead of averaging over the whole invisible span.
                 networkProcessSampler.invalidateBaseline()
-                stopPingTimer()
             }
         case .disk:
             if visible {
-                updateVolumes()
                 diskProcessSampler.resetThrottle()
                 updateDiskProcesses()
             } else {
-                // Same reasoning as .network: drop the rate baseline so the next
-                // visible sample starts fresh.
+                // Same reasoning as .network: drop the rate baseline.
                 diskProcessSampler.invalidateBaseline()
             }
-        case .bluetooth:
-            if visible { bluetoothSampler.resetThrottle() }
         case .thermal:
-            // Only the Thermal window needs the full per-sensor set. Force an
-            // immediate full read on open so it never shows a blank/stale grid
-            // while waiting for the next tick.
             if visible {
-                smcSampler.resetThrottle()
-                updateSMC(forceExtended: true)
                 powerSampler.resetThrottle()
                 updatePower()
             } else {
@@ -895,7 +919,7 @@ final class MetricsEngine: ObservableObject {
     private func updateNetworkProcesses() {
         // nettop is only sampled while the Network detail window is open —
         // see `setPanelVisible`. The sampler itself throttles to a 3s cadence.
-        guard viewers.isVisible(.network) else { return }
+        guard viewers.isVisible(.network, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self,
                   let list = await self.networkProcessSampler.sample(topCount: self.settings.topProcessCount)
@@ -909,7 +933,7 @@ final class MetricsEngine: ObservableObject {
     private func updateDiskProcesses() {
         // proc_pid_rusage is only swept while the Disk detail window is open —
         // see `setPanelVisible`. The sampler itself throttles to a 3s cadence.
-        guard viewers.isVisible(.disk) else { return }
+        guard viewers.isVisible(.disk, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self,
                   let list = await self.diskProcessSampler.sample(topCount: self.settings.topProcessCount)
@@ -1101,7 +1125,7 @@ final class MetricsEngine: ObservableObject {
     }
 
     private func updatePorts() {
-        guard viewers.isVisible(.network) else { return }
+        guard viewers.isVisible(.network, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self,
                   let snapshot = await self.portSampler.sample(owners: GlossaryStore.shared.owners)
@@ -1162,7 +1186,7 @@ final class MetricsEngine: ObservableObject {
     // throttles to a 2s cadence and needs one prior sample to form a delta, so
     // the first value appears ~2s after the window opens.
     private func updatePower() {
-        guard viewers.isVisible(.thermal) else { return }
+        guard viewers.isVisible(.thermal, source: .detail) else { return }
         Task { @MainActor [weak self] in
             guard let self, let s = await self.powerSampler.sample() else { return }
             self.cpuPowerWatts  = s.cpuWatts

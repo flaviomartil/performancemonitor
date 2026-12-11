@@ -94,6 +94,8 @@ struct DashboardView: View {
                             tile(for: panel, height: tileHeight)
                                 .contentShape(Rectangle())
                                 .onTapGesture { openDetail(panel) }
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityAction(.default) { openDetail(panel) }
                         }
                     }
                 }

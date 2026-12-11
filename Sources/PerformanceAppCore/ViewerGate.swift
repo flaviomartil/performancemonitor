@@ -20,6 +20,13 @@ public struct ViewerGate<Item: Hashable> {
         !(viewers[item]?.isEmpty ?? true)
     }
 
+    /// Whether this one source is showing `item`. For work only one kind of
+    /// window needs: a dashboard tile that does not show per-process rates has no
+    /// use for the sampler that produces them.
+    public func isVisible(_ item: Item, source: ViewerSource) -> Bool {
+        viewers[item]?.contains(source) ?? false
+    }
+
     /// Records that `source` is now showing, or no longer showing, `item`.
     /// Returns true only when that changed whether `item` is visible at all,
     /// which is the moment samplers need starting or stopping.

@@ -37,6 +37,9 @@ private struct DashTile<Trailing: View, Content: View>: View {
                 }
                 content()
             }
+            // A backstop: whatever does not fit is cut off, not drawn over the
+            // tile below.
+            .clipped()
         }
     }
 }
@@ -308,7 +311,7 @@ struct NetworkTile: View {
                     .foregroundStyle(DS.Ink.secondary).lineLimit(1)
             }
         }) {
-            HStack(alignment: .firstTextBaseline, spacing: 22 * s) {
+            HStack(alignment: .firstTextBaseline, spacing: 12 * s) {
                 rate("arrow.down", engine.downloadSpeedKBps, MetricTheme.networkDown)
                 rate("arrow.up", engine.uploadSpeedKBps, MetricTheme.networkUp)
                 Spacer()
@@ -346,11 +349,11 @@ struct NetworkTile: View {
 
     private func rate(_ icon: String, _ kbps: Double, _ color: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
-            Image(systemName: icon).font(.system(size: 18 * s, weight: .bold)).foregroundStyle(color)
+            Image(systemName: icon).font(.system(size: 16 * s, weight: .bold)).foregroundStyle(color)
             Text(formatSpeed(kbps))
-                .font(.system(size: 28 * s, weight: .semibold, design: .rounded))
+                .font(.system(size: 24 * s, weight: .semibold, design: .rounded))
                 .monospacedDigit().foregroundStyle(DS.Ink.primary)
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(0.5)
         }
     }
 }
@@ -428,9 +431,11 @@ struct ThermalTile: View {
                 ForEach(readings, id: \.0) { name, celsius in
                     StatLine(label: name, value: String(format: "%.0f°C", celsius), color: color(celsius))
                 }
-                ForEach(engine.extendedTemperatures.sorted { $0.celsius > $1.celsius }.prefix(3)) { r in
-                    StatLine(label: r.label, value: String(format: "%.0f°C", r.celsius),
-                             color: MetricTheme.sensorTempColor(r.celsius, category: r.category))
+                if height >= 305 * s {
+                    ForEach(engine.extendedTemperatures.sorted { $0.celsius > $1.celsius }.prefix(3)) { r in
+                        StatLine(label: r.label, value: String(format: "%.0f°C", r.celsius),
+                                 color: MetricTheme.sensorTempColor(r.celsius, category: r.category))
+                    }
                 }
             }
             if !engine.powerHistory.isEmpty {
@@ -442,8 +447,10 @@ struct ThermalTile: View {
             if let watts = engine.systemPowerWatts {
                 StatLine(label: String(localized: "Power"), value: String(format: "%.1f W", watts))
             }
-            ForEach(engine.fans) { fan in
-                StatLine(label: fan.label, value: "\(fan.actual) rpm")
+            if height >= 345 * s {
+                ForEach(engine.fans) { fan in
+                    StatLine(label: fan.label, value: "\(fan.actual) rpm")
+                }
             }
         }
     }
@@ -522,7 +529,7 @@ struct BluetoothTile: View {
                     .foregroundStyle(DS.Ink.secondary)
             }
             VStack(spacing: 8 * s) {
-                ForEach(connected) { device in
+                ForEach(connected.prefix(6)) { device in
                     HStack(spacing: 8 * s) {
                         Image(systemName: device.icon).font(.system(size: 13 * s))
                             .foregroundStyle(DS.Accent.bluetooth).frame(width: 18 * s)

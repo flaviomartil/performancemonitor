@@ -62,4 +62,22 @@ struct ViewerGateTests {
         #expect(!c10)
         #expect(gate.isVisible("cpu"))
     }
+
+    @Test func aSourceCanBeAskedAboutOnItsOwn() {
+        var gate = ViewerGate<String>()
+        _ = gate.set(true, item: "network", source: .dashboard)
+        #expect(gate.isVisible("network"))
+        #expect(gate.isVisible("network", source: .dashboard))
+        // The dashboard is looking, but no detail window is: work only a detail
+        // window shows (per-process rates, listening ports) has no reason to run.
+        #expect(!gate.isVisible("network", source: .detail))
+    }
+
+    @Test func aDetailWindowOpeningUnderTheDashboardIsVisibleToItsOwnSource() {
+        var gate = ViewerGate<String>()
+        _ = gate.set(true, item: "network", source: .dashboard)
+        let overall = gate.set(true, item: "network", source: .detail)
+        #expect(!overall)   // already visible overall: no shared work to start
+        #expect(gate.isVisible("network", source: .detail))
+    }
 }

@@ -15,6 +15,16 @@ struct DashboardLayoutTests {
         #expect(DashboardLayout.columns(width: 3400, tileCount: 8) == 4)
     }
 
+    @Test func theDefaultWindowFitsEightTilesInTwoRowsWithoutScrolling() {
+        // 1280x800 is what the window opens at. Four columns make two rows, and
+        // two minimum-height rows plus the header and verdict fit in 800.
+        let columns = DashboardLayout.columns(width: 1280, tileCount: 8)
+        #expect(columns == 4)
+        let rows = DashboardLayout.rows(tileCount: 8, columns: columns)
+        let height = DashboardLayout.tileHeight(available: 800 - 145, rows: rows, gap: 14, minimum: 270)
+        #expect(height * Double(rows) + 14 * Double(rows - 1) <= 800 - 145)
+    }
+
     @Test func neverMoreColumnsThanTiles() {
         #expect(DashboardLayout.columns(width: 3400, tileCount: 3) == 3)
         #expect(DashboardLayout.columns(width: 3400, tileCount: 1) == 1)
