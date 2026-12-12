@@ -1025,3 +1025,128 @@ private struct AIUsageSettings: View {
         .frame(width: 380)
     }
 }
+
+// MARK: - Ollama
+
+/// Whether a local Ollama server is up, and which models it holds in memory.
+struct OllamaTile: View {
+    @ObservedObject var monitor: OllamaMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @State private var showingSettings = false
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.gpu, title: "Ollama", icon: "cpu", height: height, trailing: {
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape").font(.system(size: 12 * s, weight: .semibold))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Ollama settings"))
+            .popover(isPresented: $showingSettings, arrowEdge: .bottom) { OllamaSettings(monitor: monitor) }
+        }) {
+            content
+        }
+        .task { await monitor.poll() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch monitor.state {
+        case .checking:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Checking…"), trailing: nil)
+        case .notRunning:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Not running"), trailing: nil)
+            Text(String(format: String(localized: "Nothing answered at %@. Start Ollama and this updates within seconds."),
+                        monitor.address))
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        case .running(let version, let loaded, let installed):
+            statusLine(color: DS.Severity.good, title: String(localized: "Running"), trailing: "v\(version)")
+            Text(String(localized: "Loaded now"))
+                .font(.system(size: 12 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+            if loaded.isEmpty {
+                Text(String(localized: "No model is loaded. One loads when a request arrives."))
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                TimelineView(.periodic(from: .now, by: 15)) { context in
+                    VStack(spacing: 6 * s) {
+                        ForEach(loaded, id: \.name) { model in row(model, now: context.date) }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            if let installed {
+                Text(String(format: String(localized: "%d models installed · %@"), installed.count,
+                            ByteCountFormatter.string(fromByteCount: Int64(installed.totalBytes), countStyle: .file)))
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+            }
+        }
+    }
+
+    private func statusLine(color: Color, title: String, trailing: String?) -> some View {
+        HStack(spacing: 8 * s) {
+            Circle().fill(color).frame(width: 10 * s, height: 10 * s)
+                .shadow(color: color.opacity(0.6), radius: 3).accessibilityHidden(true)
+            Text(title).font(.system(size: 18 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+            Spacer()
+            if let trailing {
+                Text(trailing).font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).monospacedDigit()
+            }
+        }
+    }
+
+    private func row(_ m: OllamaLoadedModel, now: Date) -> some View {
+        var parts: [String] = []
+        if let p = m.parameterSize { parts.append(p) }
+        if let q = m.quantization { parts.append(q) }
+        parts.append(ByteCountFormatter.string(fromByteCount: Int64(m.sizeBytes), countStyle: .memory))
+        parts.append(String(format: String(localized: "%.0f%% GPU"), m.gpuFraction * 100))
+        if let u = OllamaLoadedModel.unloadText(expiresAt: m.expiresAt, now: now) { parts.append(u) }
+        return VStack(alignment: .leading, spacing: 2 * s) {
+            Text(m.name).font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary).lineLimit(1)
+            Text(parts.joined(separator: " · "))
+                .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary).lineLimit(2)
+        }
+        .padding(.horizontal, 10 * s).padding(.vertical, 7 * s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10 * s, style: .continuous).fill(DS.Surface.raised.opacity(0.6)))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct OllamaSettings: View {
+    @ObservedObject var monitor: OllamaMonitor
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Ollama").font(.headline)
+            Text(String(localized: "Where to look for Ollama. The default is its own local address. The app only reads from it."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(String(localized: "Host"))
+                    TextField("127.0.0.1", text: $monitor.host).textFieldStyle(.roundedBorder).frame(width: 160)
+                }
+                GridRow {
+                    Text(String(localized: "Port"))
+                    TextField("11434", value: $monitor.port, format: .number.grouping(.never))
+                        .textFieldStyle(.roundedBorder).frame(width: 80)
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 320)
+        .onDisappear { Task { await monitor.refresh() } }
+    }
+}

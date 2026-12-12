@@ -75,8 +75,8 @@ struct DashboardView: View {
     private var content: some View {
         GeometryReader { geo in
             let scale = CGFloat(DashboardLayout.scale(width: geo.size.width, height: geo.size.height))
-            // The speed test, services and AI usage tiles come after the user's panels.
-            let tileCount = panels.count + 3
+            // The speed test, services, AI usage and Ollama tiles come after the user's panels.
+            let tileCount = panels.count + 4
             let columns = DashboardLayout.columns(width: geo.size.width, tileCount: tileCount)
             let rows = DashboardLayout.rows(tileCount: tileCount, columns: columns)
             let gap = Self.gap * scale
@@ -105,6 +105,7 @@ struct DashboardView: View {
                         SpeedTestTile(runner: engine.speedTest, engine: engine, height: tileHeight)
                         ServicesTile(monitor: engine.serviceStatus, height: tileHeight)
                         AIUsageTile(monitor: engine.aiUsage, height: tileHeight)
+                        OllamaTile(monitor: engine.ollama, height: tileHeight)
                     }
                 }
                 .padding(.horizontal, 20 * scale)

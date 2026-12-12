@@ -198,6 +198,9 @@ final class MetricsEngine: ObservableObject {
     /// Copilot credits and Claude Code usage for the dashboard's AI Usage tile.
     let aiUsage = AIUsageMonitor()
 
+    /// A local Ollama server's state, for the dashboard's Ollama tile.
+    let ollama = OllamaMonitor()
+
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
         case memory     = "Memory"
