@@ -1,0 +1,98 @@
+name: Release
+
+# Push a version tag to ship:   git tag v1.6.0 && git push origin v1.6.0
+# vX.Y.Z builds the stable release; vX.Y.Z-beta.N builds a pre-release for the
+# beta update channel. scripts/release.sh runs the same steps by hand.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Work out the version and channel
+        id: v
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$VERSION" == *-beta.* ]]; then echo "beta=true" >> "$GITHUB_OUTPUT"; else echo "beta=false" >> "$GITHUB_OUTPUT"; fi
+          # For stable releases the VERSION file is baked into the app, so it must agree with the tag.
+          if [[ "$VERSION" != *-beta.* && "$(tr -d '[:space:]' < VERSION)" != "$VERSION" ]]; then
+            echo "::error::Tag $TAG does not match the VERSION file ($(cat VERSION)). Bump VERSION first."
+            exit 1
+          fi
+
+      - name: Check process glossary
+        run: bash scripts/check-glossary.sh
+
+      - name: Test
+        run: swift test -Xswiftc -warnings-as-errors
+
+      - name: Write the update-signing key
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "::error::UPDATE_SIGNING_KEY is not set. The app's updater refuses unsigned builds."
+            exit 1
+          fi
+          printf '%s' "$UPDATE_SIGNING_KEY" > scripts/private_key.txt
+
+      - name: Build and sign
+        run: |
+          if [ "${{ steps.v.outputs.beta }}" = "true" ]; then bash build_app.sh --beta; else bash build_app.sh; fi
+
+      - name: Release notes
+        run: |
+          VERSION="${{ steps.v.outputs.version }}"
+          awk -v re="^#{2,3}[[:space:]]+v${VERSION}([[:space:]:]|\$)" '
+            $0 ~ re { found=1; next }
+            found && /^#{2,3}[[:space:]]/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            if [ "${{ steps.v.outputs.beta }}" = "true" ]; then
+              echo "Beta build ${GITHUB_REF_NAME}. A pre-release, offered only to installs on the beta update channel." > notes.md
+            else
+              echo "::error::CHANGELOG.md has no section for ${GITHUB_REF_NAME}."; exit 1
+            fi
+          fi
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.v.outputs.tag }}"
+          ASSETS=(dist/PerformanceApp.zip dist/PerformanceApp.zip.sig)
+          FLAGS=()
+          if [ "${{ steps.v.outputs.beta }}" = "true" ]; then
+            ASSETS+=(dist/PerformanceApp-Beta.zip dist/PerformanceApp-Beta.zip.sig)
+            FLAGS+=(--prerelease)
+          fi
+          for a in "${ASSETS[@]}"; do [ -f "$a" ] || { echo "::error::$a is missing"; exit 1; }; done
+          gh release create "$TAG" "${ASSETS[@]}" --title "$TAG" --notes-file notes.md "${FLAGS[@]}"
+
+      - name: Update the Homebrew tap
+        if: steps.v.outputs.beta == 'false'
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set, so the tap was not updated. Run scripts/update_tap.sh by hand."
+            exit 0
+          fi
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@users.noreply.github.com"
+          bash scripts/update_tap.sh "${{ steps.v.outputs.version }}" dist/PerformanceApp.zip

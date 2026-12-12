@@ -70,16 +70,16 @@ final class UpdateChecker: NSObject, ObservableObject {
     static let betaOptInKey = "betaUpdatesOptIn"
 
     // Stable: GitHub's "latest" endpoint, which never returns pre-releases.
-    private let stableAPIURL = URL(string: "https://api.github.com/repos/inequitas/performancemonitor/releases/latest")!
+    private let stableAPIURL = URL(string: "https://api.github.com/repos/mariotristan/performancemonitor/releases/latest")!
     // Beta: the full releases list, so pre-releases are visible too.
-    private let releasesListAPIURL = URL(string: "https://api.github.com/repos/inequitas/performancemonitor/releases")!
+    private let releasesListAPIURL = URL(string: "https://api.github.com/repos/mariotristan/performancemonitor/releases")!
 
     // Ed25519 (Curve25519) public key for verifying update downloads, base64.
     // The matching private key lives only in scripts/private_key.txt (git-ignored)
     // and signs each release's .zip. Generated once by scripts/generate_keys.swift.
     // This app has no Apple Developer ID, so downloads are not notarised; this
     // signature check is what replaces Gatekeeper's trust guarantee (see below).
-    private static let publicKeyBase64 = "5hWpqy+Ee2iiiZUPILmSQlVF/2kg3RSQxM47mZPmu1g="
+    private static let publicKeyBase64 = "pXfXHRK6vlHZTugikgtqENUPz4HpL6GqJn6o5WCWXjo="
 
     // Only these hosts may serve an update download or its signature. GitHub
     // release assets are served from github.com and redirected to

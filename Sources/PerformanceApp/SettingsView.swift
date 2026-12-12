@@ -561,7 +561,7 @@ private struct UpdatesTab: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(String(localized: "Report a problem")) {
-                NSWorkspace.shared.open(URL(string: "https://github.com/inequitas/performancemonitor/issues")!)
+                NSWorkspace.shared.open(URL(string: "https://github.com/mariotristan/performancemonitor/issues")!)
             }
             .buttonStyle(.link)
             .font(.caption2)
@@ -732,25 +732,13 @@ private struct AboutTab: View {
 
             SettingsSection(icon: "link", title: String(localized: "Links"), color: DS.Accent.cpu) {
                 linkRow(String(localized: "Website"), systemImage: "globe",
-                        url: "https://perfmon.knhome.nl")
+                        url: "https://mariotristan.github.io/performancemonitor/")
                 SettingsDivider()
                 linkRow(String(localized: "GitHub (Source Code)"), systemImage: "chevron.left.forwardslash.chevron.right",
-                        url: "https://github.com/inequitas/performancemonitor")
+                        url: "https://github.com/mariotristan/performancemonitor")
                 SettingsDivider()
                 linkRow(String(localized: "Report a Problem"), systemImage: "exclamationmark.bubble",
-                        url: "https://github.com/inequitas/performancemonitor/issues")
-            }
-
-            SettingsSection(icon: "heart.fill", title: String(localized: "Support"), color: DS.Accent.diskWrite) {
-                linkRow(String(localized: "Sponsor on GitHub"), systemImage: "heart",
-                        url: "https://github.com/sponsors/inequitas")
-                SettingsDivider()
-                linkRow(String(localized: "Buy Me a Coffee (Ko-fi)"), systemImage: "cup.and.saucer",
-                        url: "https://ko-fi.com/inequitas")
-                Text(String(localized: "Performance Monitor is free and always will be."))
-                    .font(.caption2)
-                    .foregroundStyle(DS.Ink.secondary)
-                    .padding(.top, 4)
+                        url: "https://github.com/mariotristan/performancemonitor/issues")
             }
 
             SettingsSection(icon: "sparkles", title: String(localized: "Getting started"), color: DS.Accent.gpu) {
@@ -813,7 +801,7 @@ private struct AboutTab: View {
 
     private var footer: some View {
         Button(String(localized: "MIT Licensed")) {
-            NSWorkspace.shared.open(URL(string: "https://github.com/inequitas/performancemonitor/blob/main/LICENSE")!)
+            NSWorkspace.shared.open(URL(string: "https://github.com/mariotristan/performancemonitor/blob/main/LICENSE")!)
         }
         .buttonStyle(.link)
         .font(.caption2)

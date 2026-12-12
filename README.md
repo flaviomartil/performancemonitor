@@ -1,8 +1,8 @@
 # Performance Monitor
 
-A lightweight macOS menu bar app that gives you real-time system metrics at a glance (CPU, memory, network, disk, GPU, battery, and Bluetooth), all in a clean popover interface. More at **[perfmon.knhome.nl](https://perfmon.knhome.nl)**.
+A lightweight macOS menu bar app that gives you real-time system metrics at a glance (CPU, memory, network, disk, GPU, battery, and Bluetooth), all in a clean popover interface. More at **[mariotristan.github.io/performancemonitor](https://mariotristan.github.io/performancemonitor/)**.
 
-[![CI](https://github.com/inequitas/performancemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/inequitas/performancemonitor/actions/workflows/ci.yml) ![macOS](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.10-orange) ![Version](https://img.shields.io/badge/version-1.5.0-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green) [![Sponsor](https://img.shields.io/badge/%E2%9D%A4-Sponsor-ea4aaa)](https://github.com/sponsors/inequitas)
+[![CI](https://github.com/mariotristan/performancemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/mariotristan/performancemonitor/actions/workflows/ci.yml) ![macOS](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.10-orange) ![Version](https://img.shields.io/badge/version-1.6.0-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green)
 
 <p align="center">
   <img src="screenshots/demo.gif" width="420" alt="Performance Monitor in use: live metrics in the menu bar, the overview popover with CPU, memory, disk, thermal, GPU, battery, network and Bluetooth cards, and the CPU detail window with per-core usage and top processes">
@@ -31,22 +31,9 @@ A lightweight macOS menu bar app that gives you real-time system metrics at a gl
 
 ## What's new
 
+**v1.6.0** — a dashboard window with every metric at once, built for a second monitor or full screen and scaled for 4K, plus a new app icon. The [changelog](CHANGELOG.md) has the details.
+
 **v1.5.0** — a new look and developer themes. Every window shares one dark, dashboard-style design, and Settings → General has eleven themes: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus the default. Clicking the Dock icon now opens the overview. Nothing about what is measured changed, and idle CPU is the same. The [changelog](CHANGELOG.md) has the details.
-
-**v1.3.1** — the menu bar readout was drawn in white whatever the menu bar looked like, so it was unreadable on a light one and never followed a theme change. It is now drawn the way system status items are, and macOS retints it per appearance. Found and fixed by [@aleksanderprokofiev-cmd](https://github.com/aleksanderprokofiev-cmd). The Shortcuts actions that v1.3.0 announced never ran and have been withdrawn; the [changelog](CHANGELOG.md) explains why.
-
-**v1.3.0**
-
-- **A process glossary**: 231 entries in seven languages explaining what a process actually is. `oahd` reads as Rosetta, `ecosystemd` as Continuity, `wdavdaemon_unprivileged` as Microsoft Defender
-- **An app and its helpers are one row**: Firefox with 17 processes reads as one row, not seventeen. Open a row to see the individual processes
-- **A plain-language verdict** at the top of the overview: not just what is happening, but what it means and what you can do about it
-- **Listening ports and open connections** in the Network window. Read-only; blocking is a firewall's job
-- **Sleep, wake and throttling marked on the history graphs**, so an hour of high CPU has an explanation next to it
-- **A floating panel** that stays visible over full-screen apps
-- **A JSON file of the current readings** for SwiftBar, xbar and SketchyBar, off by default
-- **Lighter again**: idle CPU from 2.29% to 1.86% on an M3 Pro, with the spread between runs down from 1.20 to 0.08 points
-
-How the idle cost is measured, and the three ways I measured it wrong first, is written up in [what a system monitor costs](https://perfmon.knhome.nl/benchmark.html).
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
@@ -148,16 +135,14 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 ### Homebrew
 
 ```bash
-brew install --cask inequitas/tap/performance-monitor
+brew install --cask mariotristan/tap/performance-monitor
 ```
-
-> **Gatekeeper note:** The app is ad-hoc signed (no Apple Developer ID). On first launch, right-click the app → **Open** to bypass the unidentified developer warning.
 
 ### Manual
 
-1. Download the latest `Performance Monitor.app` from [Releases](https://github.com/inequitas/performancemonitor/releases)
-2. Unzip and drag to `/Applications`
-3. Launch, and the app appears in your menu bar
+1. Download `PerformanceApp.zip` from [Releases](https://github.com/mariotristan/performancemonitor/releases)
+2. Unzip and drag **Performance Monitor.app** to `/Applications`
+3. Launch it; the app appears in your menu bar
 4. Grant **Bluetooth** permission when prompted to see Bluetooth device info
 
 > **Gatekeeper note:** The app is ad-hoc signed (no Apple Developer ID). On first launch, right-click the app → **Open** to bypass the unidentified developer warning.
@@ -179,7 +164,7 @@ Beta builds let early testers try upcoming changes before they reach the stable 
 Requires an Apple Silicon Mac, Xcode Command Line Tools, and Swift 5.10+.
 
 ```bash
-git clone https://github.com/inequitas/performancemonitor.git
+git clone https://github.com/mariotristan/performancemonitor.git
 cd performancemonitor
 bash build_app.sh
 open ".build/bundle/Performance Monitor.app"
@@ -197,15 +182,19 @@ The build script compiles a release binary, assembles the `.app` bundle (under t
 
 No telemetry, no analytics, no account. Every measurement is taken and displayed on your own machine.
 The app makes exactly three network requests: an update check against GitHub, an optional public-IP lookup
-you can switch off, and a latency probe to a host you pick in Settings. The
-[privacy policy](https://perfmon.knhome.nl/privacy.html) names all three.
+you can switch off, and a latency probe to a host you pick in Settings. These are the only three.
 
 ---
 
-## Support
+## Releasing
 
-Performance Monitor is free and will stay free: no paywalled features, ever.
-If it saves you the price of a paid alternative, consider [sponsoring on GitHub](https://github.com/sponsors/inequitas) or [buying a coffee on Ko-fi](https://ko-fi.com/inequitas); it helps cover Apple's Developer Program fee so the app can be notarised. A ⭐ on the repo helps too. Supporters are listed in [SUPPORTERS.md](SUPPORTERS.md).
+Releases are built and published by GitHub Actions. Bump `VERSION`, add a `## vX.Y.Z` section to `CHANGELOG.md`, merge, then push a tag:
+
+```bash
+git tag v1.6.0 && git push origin v1.6.0
+```
+
+The **Release** workflow tests, builds, signs the update archive, creates the GitHub release and bumps the Homebrew cask. A tag like `v1.6.0-beta.1` publishes a pre-release for the beta channel instead. The workflow needs two repository secrets: `UPDATE_SIGNING_KEY` (the contents of `scripts/private_key.txt`) and `HOMEBREW_TAP_TOKEN` (a token with write access to `mariotristan/homebrew-tap`). Pushes and pull requests run **CI**; changes under `site/` redeploy the website.
 
 ## License
 

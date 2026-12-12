@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# update_tap.sh — bumps the Homebrew cask in inequitas/homebrew-tap to match
+# update_tap.sh — bumps the Homebrew cask in mariotristan/homebrew-tap to match
 # a freshly published stable release.
 #
 # Usage: scripts/update_tap.sh VERSION ZIP_PATH
@@ -15,7 +15,8 @@ set -euo pipefail
 VERSION="${1:?Usage: update_tap.sh VERSION ZIP_PATH}"
 ZIP_PATH="${2:?Usage: update_tap.sh VERSION ZIP_PATH}"
 
-TAP_REPO="https://github.com/inequitas/homebrew-tap.git"
+# In CI, HOMEBREW_TAP_TOKEN (a token with write access to the tap) is used to push.
+TAP_REPO="https://${HOMEBREW_TAP_TOKEN:+x-access-token:${HOMEBREW_TAP_TOKEN}@}github.com/mariotristan/homebrew-tap.git"
 CASK_PATH="Casks/performance-monitor.rb"
 
 if [ ! -f "$ZIP_PATH" ]; then

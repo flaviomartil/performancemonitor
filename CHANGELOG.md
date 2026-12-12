@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased: The dashboard
+## v1.6.0: The dashboard *(2026-12-12)*
 
 **Added**
+- **A new app icon.** A glowing ring gauge with a rising sparkline, in the dashboard's colours, replaces the signal bars.
 - **A dashboard window with every metric at once.** Open it with the grid button at the top of the overview. It is a normal window, so it has the full-screen button and can take a whole display, which suits a second monitor. CPU, Memory, Disk, Network, GPU and Displays, Thermal, Battery and Bluetooth each get a tile with a full chart, the numbers behind it, and for CPU and Memory the three biggest processes. The grid follows your panel order and hidden panels, fills the window without scrolling at normal sizes, and everything scales up as the window grows so it can be read from across a desk.
 - **It remembers where you left it.** It reopens on the same display at the same size, and "Keep on top" holds it above other windows while it is not full screen. It follows your theme. Clicking a tile opens that metric's detail window.
 - **Made for 4K.** The dashboard scales up to 2.6× so a 3840×2160 display at native size is filled and readable, and so is the usual 1920×1080 Retina setting. Padding, corners, axis labels, the Wi-Fi bars and the device battery pills grow with it, and the number of process rows follows the room there is.

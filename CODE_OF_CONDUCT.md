@@ -38,7 +38,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 This project is maintained by one person. If you experience or witness unacceptable behaviour, report it privately rather than in a public issue or discussion.
 
-The most reliable private channel is the **Report a vulnerability** form under the repository's [Security tab](https://github.com/inequitas/performancemonitor/security). Despite the name, that form opens a private thread visible only to you and the maintainer, so it works for conduct reports too. Mention up front that your report concerns conduct rather than a security issue.
+The most reliable private channel is the **Report a vulnerability** form under the repository's [Security tab](https://github.com/mariotristan/performancemonitor/security). Despite the name, that form opens a private thread visible only to you and the maintainer, so it works for conduct reports too. Mention up front that your report concerns conduct rather than a security issue.
 
 All complaints will be reviewed and investigated promptly and fairly. All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 
