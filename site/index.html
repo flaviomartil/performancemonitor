@@ -39,7 +39,7 @@
           <li>CPU</li><li>Memory</li><li>Network</li><li>Disk</li><li>GPU</li><li>Thermal</li><li>Battery</li><li>Bluetooth</li>
         </ul>
         <div class="cta">
-          <a class="btn" href="https://github.com/inequitas/performancemonitor/releases/latest">Download for Mac</a>
+          <a class="btn" href="https://github.com/mariotristan/performancemonitor">View on GitHub</a>
           <a class="btn ghost" href="#install">How to install</a>
         </div>
         <p class="meta small">Version 1.5.0 · Apple Silicon, macOS 14 or later · free and open source (MIT license)</p>
@@ -113,14 +113,11 @@
     <h2>Up and running in <em style="font-style:normal;color:var(--link)">a minute.</em></h2>
     <p class="intro">Apple Silicon and macOS 14 or later. The app is ad-hoc signed, so macOS asks you to confirm the first launch.</p>
     <ol class="steps">
-      <li>Install with Homebrew, or download <code>Performance Monitor.app</code> from <a href="https://github.com/inequitas/performancemonitor/releases">Releases</a> and drag it to Applications.</li>
+      <li>Build it from source with the commands below. Downloadable releases are coming to <a href="https://github.com/mariotristan/performancemonitor/releases">Releases</a>.</li>
       <li>On first launch, right-click the app and choose <b>Open</b>.</li>
       <li>Look in the menu bar. Click it for the overview.</li>
     </ol>
-<pre><span class="c"># Homebrew</span>
-brew install --cask inequitas/tap/performance-monitor
-
-<span class="c"># or build from source (needs Xcode)</span>
+<pre><span class="c"># build from source (needs Xcode command line tools)</span>
 git clone https://github.com/mariotristan/performancemonitor.git
 cd performancemonitor
 ./build_app.sh
@@ -135,7 +132,6 @@ open ".build/bundle/Performance Monitor.app"</pre>
     <ul class="roadmap">
       <li><a href="https://github.com/mariotristan/performancemonitor">Source on GitHub</a><small>SwiftUI and Swift Charts, SwiftPM, MIT</small></li>
       <li><a href="https://github.com/mariotristan/performancemonitor/blob/main/CHANGELOG.md">Changelog</a><small>Every release, in plain words</small></li>
-      <li><a href="https://perfmon.knhome.nl/benchmark.html">What a system monitor costs</a><small>How idle CPU is measured</small></li>
       <li><a href="https://github.com/mariotristan/performancemonitor/blob/main/CONTRIBUTING.md">Contribute</a><small>Issues and pull requests welcome</small></li>
     </ul>
   </div>
@@ -148,11 +144,11 @@ open ".build/bundle/Performance Monitor.app"</pre>
     <div class="cols">
       <a href="#features">What you get</a><a href="#dashboard">Dashboard</a><a href="#themes">Themes</a><a href="#install">Install</a>
       <a href="https://github.com/mariotristan/performancemonitor">GitHub</a>
-      <a href="https://github.com/inequitas/performancemonitor/releases/latest">Download</a>
+      <a href="https://github.com/mariotristan/performancemonitor/releases">Releases</a>
       <a href="https://github.com/mariotristan/performancemonitor/issues">Issues</a>
       <a href="https://github.com/mariotristan/performancemonitor/blob/main/LICENSE">MIT license</a>
     </div>
-    <p>© 2026 Performance Monitor. Free and open source. Originally created by <a href="https://github.com/inequitas">inequitas</a>; this fork adds the redesign, themes and dashboard. Not affiliated with Apple.</p>
+    <p>© 2026 Performance Monitor. Free and open source. Not affiliated with Apple.</p>
   </div>
 </footer>
 </body>
