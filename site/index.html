@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Monitor: a Mac menu bar system monitor</title>
+<meta name="description" content="A lightweight macOS menu bar app with live CPU, memory, network, disk, GPU, battery and Bluetooth metrics, a full-screen dashboard and eleven developer themes.">
+<link rel="canonical" href="https://mariotristan.github.io/performancemonitor/">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/icon-48.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta property="og:title" content="Performance Monitor">
+<meta property="og:description" content="Live system metrics in your Mac menu bar, a full-screen dashboard, and developer themes.">
+<meta property="og:image" content="https://mariotristan.github.io/performancemonitor/assets/dashboard.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="hero hero2">
+  <div class="ribbon"><a href="https://github.com/mariotristan/performancemonitor" aria-label="Fork Performance Monitor on GitHub">Fork me on GitHub</a></div>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="#"><img src="assets/icon-48.png" alt="" width="30" height="30">PERFORMANCE MONITOR</a>
+      <nav aria-label="Main">
+        <a href="#features">What you get</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#themes">Themes</a>
+        <a href="#install">Install</a>
+        <a href="#roadmap">Under the hood</a>
+      </nav>
+    </div>
+    <div class="hero2-grid">
+      <div class="hero2-art"><img src="assets/icon-1024.png" width="1024" height="1024" alt="The Performance Monitor icon: a glowing ring gauge with a rising sparkline"></div>
+      <div class="hero2-text">
+        <span class="eyebrow">A Mac menu bar system monitor</span>
+        <h1>Your Mac, at a glance. <em>Nothing to open.</em></h1>
+        <p class="lead">Live CPU, memory, network, disk, GPU, battery and Bluetooth readings sit in your menu bar. Click for the overview, open the dashboard on a second monitor, and pick the theme your editor already uses.</p>
+        <ul class="chips" aria-label="What it measures">
+          <li>CPU</li><li>Memory</li><li>Network</li><li>Disk</li><li>GPU</li><li>Thermal</li><li>Battery</li><li>Bluetooth</li>
+        </ul>
+        <div class="cta">
+          <a class="btn" href="https://github.com/inequitas/performancemonitor/releases/latest">Download for Mac</a>
+          <a class="btn ghost" href="#install">How to install</a>
+        </div>
+        <p class="meta small">Version 1.5.0 · Apple Silicon, macOS 14 or later · free and open source (MIT license)</p>
+      </div>
+    </div>
+    <img class="shot hero2-shot" src="assets/dashboard.png" width="1800" height="1058"
+         alt="The full-screen dashboard: a tile each for CPU, memory, disk, network, GPU, thermal, battery and Bluetooth, with live charts and top processes.">
+  </div>
+</header>
+
+<main id="main">
+
+<section id="features">
+  <div class="wrap">
+    <span class="eyebrow">What you get</span>
+    <h2>Every metric. <em style="font-style:normal;color:var(--link)">No Activity Monitor.</em></h2>
+    <p class="intro">It lives in the menu bar and stays out of the way. Idle, it costs under two percent of one core.</p>
+    <div class="cards">
+      <div class="card"><h3>A readout you choose</h3><p>Pick which numbers sit in the menu bar, in what order, and how they look.</p></div>
+      <div class="card"><h3>An overview in one click</h3><p>CPU, memory, disk, thermal, GPU, battery, network and Bluetooth cards, with a plain-language verdict on top.</p></div>
+      <div class="card"><h3>A window for every metric</h3><p>Per-core CPU, top processes, latency and throughput charts, per-sensor temperatures.</p></div>
+      <div class="card"><h3>Processes in plain words</h3><p>231 glossary entries in seven languages. An app and its helpers read as one row.</p></div>
+      <div class="card"><h3>History that explains itself</h3><p>Sleep, wake and throttling are marked on the graphs, so an hour of high CPU has a reason next to it.</p></div>
+      <div class="card"><h3>Light on purpose</h3><p>Panels you are not looking at stop sampling. Closed windows cost nothing.</p></div>
+      <div class="card"><h3>A floating panel</h3><p>Stays visible over full-screen apps when you want numbers in the corner of your eye.</p></div>
+      <div class="card"><h3>For your status bar tools</h3><p>An optional JSON file of the current readings for SwiftBar, xbar and SketchyBar. Off by default.</p></div>
+      <div class="card"><h3>Seven languages</h3><p>English, Dutch, French, German, Spanish, Japanese and Simplified Chinese.</p></div>
+    </div>
+    <div class="facts">
+      <div><b>8</b><span>metrics on one dashboard</span></div>
+      <div><b>11</b><span>developer themes</span></div>
+      <div><b>370</b><span>automated tests</span></div>
+      <div><b>MIT</b><span>license</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="dashboard" class="soft">
+  <div class="wrap">
+    <span class="eyebrow">Dashboard</span>
+    <h2>Built for a <em style="font-style:normal;color:var(--link)">second monitor.</em></h2>
+    <p class="intro">Open it from the grid button in the overview. It is a normal window, so it goes full screen in its own Space, remembers its size and display, and can float above other windows. Columns follow the width, and type and charts scale up to 4K so it reads from across the desk.</p>
+    <figure><img class="shot" src="assets/dashboard.png" width="1800" height="1058" alt="The dashboard with all eight metric tiles"><figcaption>Click any tile to open that metric's detail window.</figcaption></figure>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <span class="eyebrow">Screens</span>
+    <h2>Dark, sharp, <em style="font-style:normal;color:var(--link)">made to be glanced at.</em></h2>
+    <div class="gallery three" style="margin-top:28px">
+      <figure><img class="shot" src="assets/cpu_screen.png" width="720" height="960" alt="CPU detail window with per-core usage"><figcaption>CPU: per-core usage and top processes.</figcaption></figure>
+      <figure><img class="shot" src="assets/network_screen.png" width="720" height="960" alt="Network detail window with latency and throughput charts"><figcaption>Network: latency, throughput, ports.</figcaption></figure>
+      <figure><img class="shot" src="assets/Thermal_Screen.png" width="720" height="960" alt="Thermal detail window with per-sensor temperatures"><figcaption>Thermal: every sensor and fan.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="themes" class="soft">
+  <div class="wrap">
+    <span class="eyebrow">Themes</span>
+    <h2>The theme from <em style="font-style:normal;color:var(--link)">your editor.</em></h2>
+    <p class="intro">Eleven themes in Settings → General: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus the default. Every one is checked for readable contrast.</p>
+    <img class="shot" src="assets/themes.png" width="1700" height="668" alt="The same overview in five themes: Default, Dracula, Nord, Catppuccin and Gruvbox" style="width:100%">
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <span class="eyebrow">Install</span>
+    <h2>Up and running in <em style="font-style:normal;color:var(--link)">a minute.</em></h2>
+    <p class="intro">Apple Silicon and macOS 14 or later. The app is ad-hoc signed, so macOS asks you to confirm the first launch.</p>
+    <ol class="steps">
+      <li>Install with Homebrew, or download <code>Performance Monitor.app</code> from <a href="https://github.com/inequitas/performancemonitor/releases">Releases</a> and drag it to Applications.</li>
+      <li>On first launch, right-click the app and choose <b>Open</b>.</li>
+      <li>Look in the menu bar. Click it for the overview.</li>
+    </ol>
+<pre><span class="c"># Homebrew</span>
+brew install --cask inequitas/tap/performance-monitor
+
+<span class="c"># or build from source (needs Xcode)</span>
+git clone https://github.com/mariotristan/performancemonitor.git
+cd performancemonitor
+./build_app.sh
+open ".build/bundle/Performance Monitor.app"</pre>
+  </div>
+</section>
+
+<section id="roadmap" class="soft">
+  <div class="wrap">
+    <span class="eyebrow">Under the hood</span>
+    <h2>Read the code, <em style="font-style:normal;color:var(--link)">check the cost.</em></h2>
+    <ul class="roadmap">
+      <li><a href="https://github.com/mariotristan/performancemonitor">Source on GitHub</a><small>SwiftUI and Swift Charts, SwiftPM, MIT</small></li>
+      <li><a href="https://github.com/mariotristan/performancemonitor/blob/main/CHANGELOG.md">Changelog</a><small>Every release, in plain words</small></li>
+      <li><a href="https://perfmon.knhome.nl/benchmark.html">What a system monitor costs</a><small>How idle CPU is measured</small></li>
+      <li><a href="https://github.com/mariotristan/performancemonitor/blob/main/CONTRIBUTING.md">Contribute</a><small>Issues and pull requests welcome</small></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <a href="#features">What you get</a><a href="#dashboard">Dashboard</a><a href="#themes">Themes</a><a href="#install">Install</a>
+      <a href="https://github.com/mariotristan/performancemonitor">GitHub</a>
+      <a href="https://github.com/inequitas/performancemonitor/releases/latest">Download</a>
+      <a href="https://github.com/mariotristan/performancemonitor/issues">Issues</a>
+      <a href="https://github.com/mariotristan/performancemonitor/blob/main/LICENSE">MIT license</a>
+    </div>
+    <p>© 2026 Performance Monitor. Free and open source. Originally created by <a href="https://github.com/inequitas">inequitas</a>; this fork adds the redesign, themes and dashboard. Not affiliated with Apple.</p>
+  </div>
+</footer>
+</body>
+</html>
