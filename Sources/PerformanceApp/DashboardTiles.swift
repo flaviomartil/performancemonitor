@@ -13,7 +13,7 @@ import PerformanceAppCore
 /// The frame every tile shares: icon chip, title, optional trailing label, and
 /// the tile's own content below.
 private struct DashTile<Trailing: View, Content: View>: View {
-    let panel: MetricsEngine.Panel
+    let panel: MetricsEngine.Panel?
     let color: Color
     var title: String? = nil
     var icon: String? = nil
@@ -27,8 +27,8 @@ private struct DashTile<Trailing: View, Content: View>: View {
         DashCard(accent: color, height: height) {
             VStack(alignment: .leading, spacing: 10 * s) {
                 HStack(spacing: 8 * s) {
-                    DashIconChip(systemName: icon ?? panel.icon, color: color, size: 28 * s)
-                    Text(title ?? panel.title)
+                    DashIconChip(systemName: icon ?? panel?.icon ?? "questionmark", color: color, size: 28 * s)
+                    Text(title ?? panel?.title ?? "")
                         .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Ink.secondary)
                         .lineLimit(1)
@@ -45,7 +45,7 @@ private struct DashTile<Trailing: View, Content: View>: View {
 }
 
 extension DashTile where Trailing == EmptyView {
-    fileprivate init(panel: MetricsEngine.Panel, color: Color, title: String? = nil, icon: String? = nil,
+    fileprivate init(panel: MetricsEngine.Panel?, color: Color, title: String? = nil, icon: String? = nil,
                      height: CGFloat, @ViewBuilder content: @escaping () -> Content) {
         self.init(panel: panel, color: color, title: title, icon: icon, height: height,
                   trailing: { EmptyView() }, content: content)
@@ -551,5 +551,602 @@ struct BluetoothTile: View {
             }
             Spacer(minLength: 0)
         }
+    }
+}
+
+// MARK: - Speed test
+
+/// The one tile that does nothing until asked: a Run button, then download,
+/// upload and responsiveness from macOS's own `networkQuality`.
+struct SpeedTestTile: View {
+    @ObservedObject var runner: SpeedTestRunner
+    /// Read only for the live rate while a test runs.
+    @ObservedObject var engine: MetricsEngine
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private let color = MetricTheme.networkDown
+
+    var body: some View {
+        DashTile(panel: nil, color: color, title: String(localized: "Speed Test"),
+                 icon: "speedometer", height: height) {
+            switch runner.state {
+            case .idle:
+                prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
+                       button: String(localized: "Run test"))
+            case .running(let since):
+                running(since: since)
+            case .finished(let result, let date):
+                finished(result, date)
+            case .failed(let message):
+                prompt(message, button: String(localized: "Try again"))
+            }
+        }
+    }
+
+    private func prompt(_ text: String, button: String) -> some View {
+        VStack(alignment: .leading, spacing: 12 * s) {
+            Text(text)
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            runButton(button)
+        }
+    }
+
+    @State private var peakMbps: Double = 0
+
+    private func running(since start: Date) -> some View {
+        let down = SpeedGaugeScale.megabits(fromKBps: engine.downloadSpeedKBps)
+        let up = SpeedGaugeScale.megabits(fromKBps: engine.uploadSpeedKBps)
+        let ceiling = SpeedGaugeScale.ceiling(forMbps: max(peakMbps, down))
+        return VStack(spacing: 8 * s) {
+            SpeedGauge(mbps: down, ceiling: ceiling, color: color)
+                .frame(maxHeight: .infinity)
+            HStack(spacing: 16 * s) {
+                live("arrow.down", down, MetricTheme.networkDown)
+                live("arrow.up", up, MetricTheme.networkUp)
+            }
+            TimelineView(.periodic(from: start, by: 0.25)) { context in
+                let elapsed = max(0, context.date.timeIntervalSince(start))
+                VStack(spacing: 5 * s) {
+                    ProgressView(value: min(elapsed / SpeedTestRunner.duration, 1))
+                        .tint(color)
+                    HStack {
+                        Text(String(localized: "Testing…"))
+                        Spacer()
+                        Text(String(format: String(localized: "%d s"), Int(elapsed)))
+                            .monospacedDigit()
+                    }
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+                }
+            }
+            Button { runner.cancel() } label: { pill(String(localized: "Cancel"), filled: false) }
+                .buttonStyle(.plain)
+        }
+        .onChange(of: down) { _, now in peakMbps = max(peakMbps, now) }
+        .onAppear { peakMbps = 0 }
+    }
+
+    private func live(_ icon: String, _ mbps: Double, _ tint: Color) -> some View {
+        HStack(spacing: 5 * s) {
+            Image(systemName: icon).font(.system(size: 12 * s, weight: .bold)).foregroundStyle(tint)
+            Text(SpeedTestResult.formatMbps(mbps * 1_000_000))
+                .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary).monospacedDigit().lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func finished(_ r: SpeedTestResult, _ date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 10 * s) {
+            HStack(alignment: .firstTextBaseline, spacing: 14 * s) {
+                figure("arrow.down", r.downloadBitsPerSecond, MetricTheme.networkDown)
+                figure("arrow.up", r.uploadBitsPerSecond, MetricTheme.networkUp)
+                Spacer()
+            }
+            VStack(spacing: 4 * s) {
+                StatLine(label: String(localized: "Responsiveness"), value: ratingText(r.rating),
+                         color: ratingColor(r.rating))
+                StatLine(label: String(localized: "Idle latency"), value: String(format: "%.0f ms", r.baseLatencyMs))
+                if let name = r.interface { StatLine(label: String(localized: "Interface"), value: name) }
+                StatLine(label: String(localized: "Tested"),
+                         value: date.formatted(date: .omitted, time: .shortened))
+            }
+            Spacer(minLength: 0)
+            runButton(String(localized: "Run again"))
+        }
+    }
+
+    private func figure(_ icon: String, _ bps: Double, _ tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
+            Image(systemName: icon).font(.system(size: 16 * s, weight: .bold)).foregroundStyle(tint)
+            Text(SpeedTestResult.formatMbps(bps))
+                .font(.system(size: 24 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+        }
+    }
+
+    private func runButton(_ title: String) -> some View {
+        Button { runner.run() } label: { pill(title, filled: true) }
+            .buttonStyle(.plain)
+    }
+
+    private func pill(_ title: String, filled: Bool) -> some View {
+        Text(title)
+            .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
+            .foregroundStyle(filled ? Color.white : DS.Ink.secondary)
+            .padding(.horizontal, 16 * s).padding(.vertical, 7 * s)
+            .background(Capsule().fill(filled ? DS.Accent.cpu : DS.Surface.raised))
+    }
+
+    private func ratingText(_ r: SpeedTestResult.Rating) -> String {
+        switch r {
+        case .low:    return String(localized: "Low")
+        case .medium: return String(localized: "Medium")
+        case .high:   return String(localized: "High")
+        }
+    }
+
+    private func ratingColor(_ r: SpeedTestResult.Rating) -> Color {
+        switch r {
+        case .low:    return DS.Severity.elevated
+        case .medium: return DS.Ink.secondary
+        case .high:   return DS.Severity.good
+        }
+    }
+}
+
+/// A 270° dial: the live download rate as a glowing arc, with the figure in the
+/// middle and the dial's top speed at its right foot.
+private struct SpeedGauge: View {
+    let mbps: Double
+    let ceiling: Double
+    let color: Color
+
+    @Environment(\.dashScale) private var s
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let sweep = 0.75   // fraction of the circle the dial covers
+
+    var body: some View {
+        let fraction = SpeedGaugeScale.fraction(mbps: mbps, ceiling: ceiling)
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let line = max(side * 0.09, 6)
+            ZStack {
+                Circle().trim(from: 0, to: sweep)
+                    .stroke(color.opacity(0.14), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(135))
+                Circle().trim(from: 0, to: max(sweep * fraction, 0.004))
+                    .stroke(AngularGradient(colors: [color.opacity(0.5), color], center: .center,
+                                            startAngle: .degrees(0), endAngle: .degrees(360 * sweep)),
+                            style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(135))
+                    .shadow(color: color.opacity(0.5), radius: 4)
+                VStack(spacing: 0) {
+                    Text(String(format: mbps < 10 ? "%.1f" : "%.0f", mbps))
+                        .font(.system(size: side * 0.26, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                        .minimumScaleFactor(0.5).lineLimit(1)
+                    Text("Mbps")
+                        .font(.system(size: max(side * 0.085, 10), weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                Text(ceiling >= 1000 ? String(format: "%.1f G", ceiling / 1000) : String(format: "%.0f", ceiling))
+                    .font(.system(size: max(side * 0.075, 9), weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+                    .position(x: geo.size.width / 2 + side * 0.33, y: geo.size.height / 2 + side * 0.46)
+            }
+            .padding(line / 2)
+            .frame(width: side, height: side)
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: mbps)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Live download speed"))
+        .accessibilityValue(String(format: "%.0f Mbps", mbps))
+    }
+}
+
+// MARK: - Services
+
+/// GitHub, Azure, AWS and Google Cloud, as each reports itself on its own
+/// public status page. Polls only while this tile is on screen.
+struct ServicesTile: View {
+    @ObservedObject var monitor: ServiceStatusMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.bluetooth, title: String(localized: "Services"),
+                 icon: "cloud", height: height, trailing: {
+            Button { Task { await monitor.refresh() } } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 12 * s, weight: .semibold))
+                    .foregroundStyle(DS.Ink.secondary)
+                    .opacity(monitor.isRefreshing ? 0.4 : 1)
+            }
+            .buttonStyle(.plain)
+            .disabled(monitor.isRefreshing)
+            .accessibilityLabel(String(localized: "Check now"))
+        }) {
+            VStack(spacing: 6 * s) {
+                ForEach(ServiceStatusMonitor.providers) { provider in
+                    row(provider)
+                }
+                Spacer(minLength: 0)
+                Text(footer)
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .task { await monitor.poll() }
+    }
+
+    private var footer: String {
+        guard let t = monitor.lastChecked else { return String(localized: "Checking…") }
+        return String(format: String(localized: "Each provider's own status page · checked %@"),
+                      t.formatted(date: .omitted, time: .shortened))
+    }
+
+    private func row(_ provider: ServiceStatusMonitor.Provider) -> some View {
+        let reading = monitor.reading(for: provider)
+        return Button { openURL(provider.page) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10 * s) {
+                Circle().fill(color(reading)).frame(width: 9 * s, height: 9 * s)
+                    .shadow(color: color(reading).opacity(0.6), radius: 3)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1 * s) {
+                    Text(provider.name)
+                        .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary)
+                    Text(detail(reading))
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10 * s).padding(.vertical, 7 * s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10 * s, style: .continuous).fill(DS.Surface.raised.opacity(0.6)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(String(localized: "Opens the status page"))
+    }
+
+    private func color(_ r: ServiceStatusMonitor.Reading) -> Color {
+        switch r {
+        case .loading, .unavailable: return DS.Ink.tertiary
+        case .status(let st):
+            switch st.health {
+            case .operational: return DS.Severity.good
+            case .degraded:    return DS.Severity.elevated
+            case .outage:      return DS.Severity.critical
+            }
+        }
+    }
+
+    private func detail(_ r: ServiceStatusMonitor.Reading) -> String {
+        switch r {
+        case .loading:     return String(localized: "Checking…")
+        case .unavailable: return String(localized: "Couldn't check")
+        case .status(let st):
+            return st.health == .operational ? String(localized: "All systems operational") : st.headline
+        }
+    }
+}
+
+// MARK: - AI usage
+
+/// Copilot's credit allowance and Claude Code's usage. Copilot comes from
+/// GitHub with a token the user pastes; Claude's tokens come from its own logs
+/// on this Mac, and its spend is a figure the user keeps up to date by hand.
+struct AIUsageTile: View {
+    @ObservedObject var monitor: AIUsageMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @State private var showingSettings = false
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.memory, title: String(localized: "AI Usage"),
+                 icon: "sparkles", height: height, trailing: {
+            HStack(spacing: 10 * s) {
+                Button { Task { await monitor.refresh() } } label: {
+                    Image(systemName: "arrow.clockwise").opacity(monitor.isRefreshing ? 0.4 : 1)
+                }
+                .disabled(monitor.isRefreshing)
+                .accessibilityLabel(String(localized: "Check now"))
+                Button { showingSettings = true } label: { Image(systemName: "gearshape") }
+                    .accessibilityLabel(String(localized: "AI usage settings"))
+                    .popover(isPresented: $showingSettings, arrowEdge: .bottom) {
+                        AIUsageSettings(monitor: monitor)
+                    }
+            }
+            .font(.system(size: 12 * s, weight: .semibold))
+            .foregroundStyle(DS.Ink.secondary)
+            .buttonStyle(.plain)
+        }) {
+            VStack(alignment: .leading, spacing: 14 * s) {
+                copilotSection
+                Divider().overlay(DS.hairline)
+                claudeSection
+                Spacer(minLength: 0)
+            }
+        }
+        .task { await monitor.poll() }
+    }
+
+    // MARK: Copilot
+
+    private var copilotSection: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            sectionTitle("GitHub Copilot")
+            switch monitor.copilot {
+            case .noToken:
+                note(String(localized: "Add a GitHub token (gear icon) to see your credits."))
+            case .loading:
+                note(String(localized: "Checking…"))
+            case .failed(let message):
+                note(message, color: DS.Severity.elevated)
+            case .ready(let q, _):
+                bar(q.fractionUsed)
+                HStack {
+                    Text("\(q.used.formatted()) / \(q.included.formatted())")
+                        .font(.system(size: 15 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                    Spacer()
+                    Text(String(format: String(localized: "%@ left"), q.remaining.formatted()))
+                        .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                if let reset = q.resetDate { resetLine(reset, timeZone: TimeZone(identifier: "UTC")) }
+            }
+        }
+    }
+
+    // MARK: Claude
+
+    private var claudeSection: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            sectionTitle("Claude Code")
+            if monitor.hasClaudeBudget {
+                bar(monitor.claudeBudget.fraction)
+                HStack {
+                    Text("\(money(monitor.claudeSpent)) / \(money(monitor.claudeLimit))")
+                        .font(.system(size: 15 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                    Spacer()
+                    Text(String(format: String(localized: "%@ left"), money(max(monitor.claudeLimit - monitor.claudeSpent, 0))))
+                        .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                resetLine(monitor.claudeResets, asOf: monitor.claudeUpdated)
+            } else {
+                note(String(localized: "Enter your spending limit (gear icon) to track it."))
+            }
+            if let c = monitor.claude {
+                VStack(spacing: 3 * s) {
+                    StatLine(label: String(localized: "Tokens today (this Mac)"), value: TokenFormat.compact(c.today.newTokens))
+                    StatLine(label: String(localized: "Tokens this month (this Mac)"), value: TokenFormat.compact(c.month.newTokens))
+                }
+            }
+        }
+    }
+
+    // MARK: Pieces
+
+    private func sectionTitle(_ t: String) -> some View {
+        Text(t).font(.system(size: 12 * s, weight: .semibold, design: .rounded))
+            .foregroundStyle(DS.Ink.secondary)
+    }
+
+    private func note(_ text: String, color: Color = DS.Ink.secondary) -> some View {
+        Text(text).font(.system(size: 12 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func bar(_ fraction: Double) -> some View {
+        let tint = fraction >= 0.9 ? DS.Severity.critical : fraction >= 0.75 ? DS.Severity.elevated : DS.Accent.memory
+        return GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(tint.opacity(0.16))
+                Capsule().fill(tint).frame(width: max(geo.size.width * fraction, 6 * s))
+                    .shadow(color: tint.opacity(0.45), radius: 3)
+            }
+        }
+        .frame(height: 8 * s)
+        .accessibilityHidden(true)
+    }
+
+    private func resetLine(_ date: Date, asOf: Date? = nil, timeZone: TimeZone? = nil) -> some View {
+        let days = ResetCountdown.days(until: date, from: Date())
+        var text = String(format: String(localized: "Resets in %d days (%@)"), days,
+                          date.formatted(Date.FormatStyle(timeZone: timeZone ?? .current).month(.abbreviated).day()))
+        if timeZone != nil { text += " UTC" }
+        if let asOf { text += " · " + String(format: String(localized: "updated %@"), asOf.formatted(.relative(presentation: .named))) }
+        return Text(text).font(.system(size: 11 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(DS.Ink.tertiary)
+    }
+
+    private func money(_ v: Double) -> String {
+        "$" + v.formatted(.number.precision(.fractionLength(v < 1000 ? 2 : 0)))
+    }
+}
+
+private struct AIUsageSettings: View {
+    @ObservedObject var monitor: AIUsageMonitor
+    @State private var token = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(String(localized: "GitHub Copilot")).font(.headline)
+            Text(String(localized: "Paste a GitHub token for the account that holds your Copilot seat. It is kept in your Keychain and only sent to api.github.com."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                SecureField(monitor.hasToken ? String(localized: "Token saved") : String(localized: "ghp_… or gho_…"), text: $token)
+                    .textFieldStyle(.roundedBorder)
+                Button(String(localized: "Save")) { monitor.saveToken(token); token = "" }
+                    .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty)
+                if monitor.hasToken {
+                    Button(String(localized: "Remove"), role: .destructive) { monitor.removeToken() }
+                }
+            }
+            Divider()
+            Text(String(localized: "Claude spending limit")).font(.headline)
+            Text(String(localized: "The balance lives in your Anthropic account, so type it in from your usage page. Token counts below the bar are read from this Mac's logs."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(String(localized: "Spent (USD)"))
+                    TextField("", value: $monitor.claudeSpent, format: .number.precision(.fractionLength(0...2)))
+                        .textFieldStyle(.roundedBorder).frame(width: 110)
+                }
+                GridRow {
+                    Text(String(localized: "Limit (USD)"))
+                    TextField("", value: $monitor.claudeLimit, format: .number.precision(.fractionLength(0...2)))
+                        .textFieldStyle(.roundedBorder).frame(width: 110)
+                }
+                GridRow {
+                    Text(String(localized: "Resets"))
+                    DatePicker("", selection: $monitor.claudeResets, displayedComponents: .date).labelsHidden()
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 380)
+    }
+}
+
+// MARK: - Ollama
+
+/// Whether a local Ollama server is up, and which models it holds in memory.
+struct OllamaTile: View {
+    @ObservedObject var monitor: OllamaMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @State private var showingSettings = false
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.gpu, title: "Ollama", icon: "cpu", height: height, trailing: {
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape").font(.system(size: 12 * s, weight: .semibold))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Ollama settings"))
+            .popover(isPresented: $showingSettings, arrowEdge: .bottom) { OllamaSettings(monitor: monitor) }
+        }) {
+            content
+        }
+        .task { await monitor.poll() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch monitor.state {
+        case .checking:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Checking…"), trailing: nil)
+        case .notRunning:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Not running"), trailing: nil)
+            Text(String(format: String(localized: "Nothing answered at %@. Start Ollama and this updates within seconds."),
+                        monitor.address))
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        case .running(let version, let loaded, let installed):
+            statusLine(color: DS.Severity.good, title: String(localized: "Running"), trailing: "v\(version)")
+            Text(String(localized: "Loaded now"))
+                .font(.system(size: 12 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+            if loaded.isEmpty {
+                Text(String(localized: "No model is loaded. One loads when a request arrives."))
+                    .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                TimelineView(.periodic(from: .now, by: 15)) { context in
+                    VStack(spacing: 6 * s) {
+                        ForEach(loaded, id: \.name) { model in row(model, now: context.date) }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            if let installed {
+                Text(String(format: String(localized: "%d models installed · %@"), installed.count,
+                            ByteCountFormatter.string(fromByteCount: Int64(installed.totalBytes), countStyle: .file)))
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+            }
+        }
+    }
+
+    private func statusLine(color: Color, title: String, trailing: String?) -> some View {
+        HStack(spacing: 8 * s) {
+            Circle().fill(color).frame(width: 10 * s, height: 10 * s)
+                .shadow(color: color.opacity(0.6), radius: 3).accessibilityHidden(true)
+            Text(title).font(.system(size: 18 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+            Spacer()
+            if let trailing {
+                Text(trailing).font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).monospacedDigit()
+            }
+        }
+    }
+
+    private func row(_ m: OllamaLoadedModel, now: Date) -> some View {
+        var parts: [String] = []
+        if let p = m.parameterSize { parts.append(p) }
+        if let q = m.quantization { parts.append(q) }
+        parts.append(ByteCountFormatter.string(fromByteCount: Int64(m.sizeBytes), countStyle: .memory))
+        parts.append(String(format: String(localized: "%.0f%% GPU"), m.gpuFraction * 100))
+        if let u = OllamaLoadedModel.unloadText(expiresAt: m.expiresAt, now: now) { parts.append(u) }
+        return VStack(alignment: .leading, spacing: 2 * s) {
+            Text(m.name).font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary).lineLimit(1)
+            Text(parts.joined(separator: " · "))
+                .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary).lineLimit(2)
+        }
+        .padding(.horizontal, 10 * s).padding(.vertical, 7 * s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10 * s, style: .continuous).fill(DS.Surface.raised.opacity(0.6)))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct OllamaSettings: View {
+    @ObservedObject var monitor: OllamaMonitor
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Ollama").font(.headline)
+            Text(String(localized: "Where to look for Ollama. The default is its own local address. The app only reads from it."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(String(localized: "Host"))
+                    TextField("127.0.0.1", text: $monitor.host).textFieldStyle(.roundedBorder).frame(width: 160)
+                }
+                GridRow {
+                    Text(String(localized: "Port"))
+                    TextField("11434", value: $monitor.port, format: .number.grouping(.never))
+                        .textFieldStyle(.roundedBorder).frame(width: 80)
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 320)
+        .onDisappear { Task { await monitor.refresh() } }
     }
 }

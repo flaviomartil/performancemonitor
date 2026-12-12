@@ -187,6 +187,20 @@ final class MetricsEngine: ObservableObject {
     private let powerSampler: PowerSampling = PowerSampler()
     private let bluetoothSampler = BluetoothSampler()
 
+    /// The on-demand speed test shown on the dashboard. It lives here so a
+    /// result survives the dashboard window being closed and reopened.
+    let speedTest = SpeedTestRunner()
+
+    /// Cloud providers' status for the dashboard's Services tile; it only polls
+    /// while that tile is on screen.
+    let serviceStatus = ServiceStatusMonitor()
+
+    /// Copilot credits and Claude Code usage for the dashboard's AI Usage tile.
+    let aiUsage = AIUsageMonitor()
+
+    /// A local Ollama server's state, for the dashboard's Ollama tile.
+    let ollama = OllamaMonitor()
+
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
         case memory     = "Memory"
