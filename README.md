@@ -2,7 +2,7 @@
 
 A lightweight macOS menu bar app that gives you real-time system metrics at a glance (CPU, memory, network, disk, GPU, battery, and Bluetooth), all in a clean popover interface. More at **[mariotristan.github.io/performancemonitor](https://mariotristan.github.io/performancemonitor/)**.
 
-[![CI](https://github.com/mariotristan/performancemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/mariotristan/performancemonitor/actions/workflows/ci.yml) ![macOS](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.10-orange) ![Version](https://img.shields.io/badge/version-1.5.0-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/mariotristan/performancemonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/mariotristan/performancemonitor/actions/workflows/ci.yml) ![macOS](https://img.shields.io/badge/macOS-14%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.10-orange) ![Version](https://img.shields.io/badge/version-1.6.0-lightgrey) ![License](https://img.shields.io/badge/license-MIT-green)
 
 <p align="center">
   <img src="screenshots/demo.gif" width="420" alt="Performance Monitor in use: live metrics in the menu bar, the overview popover with CPU, memory, disk, thermal, GPU, battery, network and Bluetooth cards, and the CPU detail window with per-core usage and top processes">
@@ -30,6 +30,8 @@ A lightweight macOS menu bar app that gives you real-time system metrics at a gl
 ---
 
 ## What's new
+
+**v1.6.0** — a dashboard window with every metric at once, built for a second monitor or full screen and scaled for 4K, plus a new app icon. The [changelog](CHANGELOG.md) has the details.
 
 **v1.5.0** — a new look and developer themes. Every window shares one dark, dashboard-style design, and Settings → General has eleven themes: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus the default. Clicking the Dock icon now opens the overview. Nothing about what is measured changed, and idle CPU is the same. The [changelog](CHANGELOG.md) has the details.
 
