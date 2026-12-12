@@ -31,6 +31,8 @@ A lightweight macOS menu bar app that gives you real-time system metrics at a gl
 
 ## What's new
 
+**Next release (already on `main`)** — four more dashboard tiles: a **Speed Test** that only runs when you click it, **Services** (are GitHub, Azure, AWS and Google Cloud reporting an outage?), **AI Usage** (your GitHub Copilot credits and Claude Code usage), and **Ollama** (is it running, and which models are loaded). The dashboard screenshot below shows the eight metric tiles; the new ones sit after them.
+
 **v1.6.0** — a dashboard window with every metric at once, built for a second monitor or full screen and scaled for 4K, plus a new app icon. The [changelog](CHANGELOG.md) has the details.
 
 **v1.5.0** — a new look and developer themes. Every window shares one dark, dashboard-style design, and Settings → General has eleven themes: Dracula, Monokai, Tokyo Night, Nord, One Dark, Catppuccin, Gruvbox, Solarized, GitHub and Rosé Pine, plus the default. Clicking the Dock icon now opens the overview. Nothing about what is measured changed, and idle CPU is the same. The [changelog](CHANGELOG.md) has the details.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Performance Monitor: a Mac menu bar system monitor</title>
-<meta name="description" content="A lightweight macOS menu bar app with live CPU, memory, network, disk, GPU, battery and Bluetooth metrics, a full-screen dashboard and eleven developer themes.">
+<meta name="description" content="A lightweight macOS menu bar app with live CPU, memory, network, disk, GPU, battery and Bluetooth metrics, a full-screen dashboard with an on-demand speed test, cloud status, AI usage and Ollama tiles, and eleven developer themes.">
 <link rel="canonical" href="https://mariotristan.github.io/performancemonitor/">
 <link rel="icon" type="image/png" sizes="48x48" href="assets/icon-48.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -69,9 +69,9 @@
       <div class="card"><h3>Seven languages</h3><p>English, Dutch, French, German, Spanish, Japanese and Simplified Chinese.</p></div>
     </div>
     <div class="facts">
-      <div><b>8</b><span>metrics on one dashboard</span></div>
+      <div><b>12</b><span>tiles on one dashboard</span></div>
       <div><b>11</b><span>developer themes</span></div>
-      <div><b>370</b><span>automated tests</span></div>
+      <div><b>419</b><span>automated tests</span></div>
       <div><b>MIT</b><span>license</span></div>
     </div>
   </div>
@@ -83,6 +83,14 @@
     <h2>Built for a <em style="font-style:normal;color:var(--link)">second monitor.</em></h2>
     <p class="intro">Open it from the grid button in the overview. It is a normal window, so it goes full screen in its own Space, remembers its size and display, and can float above other windows. Columns follow the width, and type and charts scale up to 4K so it reads from across the desk.</p>
     <figure><img class="shot" src="assets/dashboard.png" width="1800" height="1058" alt="The dashboard with all eight metric tiles"><figcaption>Click any tile to open that metric's detail window.</figcaption></figure>
+    <h3 style="margin:36px 0 6px">Four more tiles, for the things you keep an eye on</h3>
+    <p class="intro" style="margin-bottom:24px">These are on <code>main</code> now and ship in the next release. None of them does anything until the dashboard is open, and the speed test waits for you to click.</p>
+    <div class="cards">
+      <div class="card"><h3>Speed Test</h3><p>Idle until you click <b>Run test</b>. A live dial follows your download speed, then you get download, upload, latency and responsiveness, using macOS's own <code>networkQuality</code>.</p></div>
+      <div class="card"><h3>Services</h3><p>Is GitHub, Azure, AWS or Google Cloud reporting an outage right now? Read from each provider's own public status feed, every five minutes.</p></div>
+      <div class="card"><h3>AI Usage</h3><p>Your GitHub Copilot credits, used and left, with the reset date, plus Claude Code's token use from its local logs and a spending limit you keep up to date.</p></div>
+      <div class="card"><h3>Ollama</h3><p>Whether your local Ollama server is up, and which models it has loaded right now: size, quantization, GPU share and when each unloads.</p></div>
+    </div>
   </div>
 </section>
 
