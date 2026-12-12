@@ -54,6 +54,8 @@ final class AIUsageMonitor: ObservableObject {
     private var fileCache: [URL: (stamp: Date, size: Int, entries: [ClaudeUsageEntry])] = [:]
     private var lastCopilotCheck: Date?
     private var loadingManual = true
+    private var background: Task<Void, Never>?
+    private var visiblePollers = 0
 
     init() {
         let d = UserDefaults.standard
@@ -93,6 +95,8 @@ final class AIUsageMonitor: ObservableObject {
     // MARK: Polling
 
     func poll() async {
+        visiblePollers += 1
+        defer { visiblePollers -= 1 }
         while !Task.isCancelled {
             if lastCopilotCheck.map({ Date().timeIntervalSince($0) > Self.freshness }) ?? true {
                 await refresh()
@@ -101,6 +105,27 @@ final class AIUsageMonitor: ObservableObject {
             }
             try? await Task.sleep(for: Self.interval)
         }
+    }
+
+    /// Keeps checking the Copilot allowance without the tile, for the credit
+    /// alert. Only the one GitHub request: the local Claude log scan stays
+    /// tied to the tile. The tile's own `poll()` takes over while it is shown.
+    func startBackgroundPolling() {
+        guard background == nil else { return }
+        background = Task {
+            while !Task.isCancelled {
+                if visiblePollers == 0, !isRefreshing,
+                   lastCopilotCheck.map({ Date().timeIntervalSince($0) > Self.freshness }) ?? true {
+                    await fetchCopilot()
+                }
+                try? await Task.sleep(for: Self.interval)
+            }
+        }
+    }
+
+    func stopBackgroundPolling() {
+        background?.cancel()
+        background = nil
     }
 
     func refresh() async {
