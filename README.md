@@ -116,6 +116,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 - One window with every metric at once, built for a second monitor: it takes a whole display in full screen, reopens where you left it, and everything scales up with the window
 - Each tile has a full chart and the detail behind the number; CPU and Memory add their top processes. It follows your panel order, your theme and your Appearance setting
+- A **Speed Test** tile that stays idle until you click **Run test**: download, upload, idle latency and responsiveness from macOS's own `networkQuality`, with the time of the last result
 
 <p align="center">
   <img src="screenshots/dashboard.png" width="900" alt="The dashboard window: CPU, Memory, Disk, Thermal, GPU, Battery, Network and Bluetooth tiles with charts">
@@ -181,8 +182,9 @@ The build script compiles a release binary, assembles the `.app` bundle (under t
 | Bluetooth | Read paired device names and battery levels |
 
 No telemetry, no analytics, no account. Every measurement is taken and displayed on your own machine.
-The app makes exactly three network requests: an update check against GitHub, an optional public-IP lookup
-you can switch off, and a latency probe to a host you pick in Settings. These are the only three.
+The app makes three network requests on its own: an update check against GitHub, an optional public-IP lookup
+you can switch off, and a latency probe to a host you pick in Settings. The dashboard's speed test is a fourth,
+and it only ever runs when you click **Run test**; it uses macOS's own `networkQuality` tool and Apple's test servers.
 
 ---
 

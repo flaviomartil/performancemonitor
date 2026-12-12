@@ -13,7 +13,7 @@ import PerformanceAppCore
 /// The frame every tile shares: icon chip, title, optional trailing label, and
 /// the tile's own content below.
 private struct DashTile<Trailing: View, Content: View>: View {
-    let panel: MetricsEngine.Panel
+    let panel: MetricsEngine.Panel?
     let color: Color
     var title: String? = nil
     var icon: String? = nil
@@ -27,8 +27,8 @@ private struct DashTile<Trailing: View, Content: View>: View {
         DashCard(accent: color, height: height) {
             VStack(alignment: .leading, spacing: 10 * s) {
                 HStack(spacing: 8 * s) {
-                    DashIconChip(systemName: icon ?? panel.icon, color: color, size: 28 * s)
-                    Text(title ?? panel.title)
+                    DashIconChip(systemName: icon ?? panel?.icon ?? "questionmark", color: color, size: 28 * s)
+                    Text(title ?? panel?.title ?? "")
                         .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Ink.secondary)
                         .lineLimit(1)
@@ -45,7 +45,7 @@ private struct DashTile<Trailing: View, Content: View>: View {
 }
 
 extension DashTile where Trailing == EmptyView {
-    fileprivate init(panel: MetricsEngine.Panel, color: Color, title: String? = nil, icon: String? = nil,
+    fileprivate init(panel: MetricsEngine.Panel?, color: Color, title: String? = nil, icon: String? = nil,
                      height: CGFloat, @ViewBuilder content: @escaping () -> Content) {
         self.init(panel: panel, color: color, title: title, icon: icon, height: height,
                   trailing: { EmptyView() }, content: content)
@@ -550,6 +550,123 @@ struct BluetoothTile: View {
                 }
             }
             Spacer(minLength: 0)
+        }
+    }
+}
+
+// MARK: - Speed test
+
+/// The one tile that does nothing until asked: a Run button, then download,
+/// upload and responsiveness from macOS's own `networkQuality`.
+struct SpeedTestTile: View {
+    @ObservedObject var runner: SpeedTestRunner
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+
+    private let color = MetricTheme.networkDown
+
+    var body: some View {
+        DashTile(panel: nil, color: color, title: String(localized: "Speed Test"),
+                 icon: "speedometer", height: height) {
+            switch runner.state {
+            case .idle:
+                prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
+                       button: String(localized: "Run test"))
+            case .running:
+                running
+            case .finished(let result, let date):
+                finished(result, date)
+            case .failed(let message):
+                prompt(message, button: String(localized: "Try again"))
+            }
+        }
+    }
+
+    private func prompt(_ text: String, button: String) -> some View {
+        VStack(alignment: .leading, spacing: 12 * s) {
+            Text(text)
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            runButton(button)
+        }
+    }
+
+    private var running: some View {
+        VStack(alignment: .leading, spacing: 12 * s) {
+            HStack(spacing: 10 * s) {
+                ProgressView().controlSize(.small)
+                Text(String(localized: "Testing…"))
+                    .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Ink.primary)
+            }
+            Text(String(localized: "Download and upload run together. Other traffic on this Mac will lower the result."))
+                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button { runner.cancel() } label: { pill(String(localized: "Cancel"), filled: false) }
+                .buttonStyle(.plain)
+        }
+    }
+
+    private func finished(_ r: SpeedTestResult, _ date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 10 * s) {
+            HStack(alignment: .firstTextBaseline, spacing: 14 * s) {
+                figure("arrow.down", r.downloadBitsPerSecond, MetricTheme.networkDown)
+                figure("arrow.up", r.uploadBitsPerSecond, MetricTheme.networkUp)
+                Spacer()
+            }
+            VStack(spacing: 4 * s) {
+                StatLine(label: String(localized: "Responsiveness"), value: ratingText(r.rating),
+                         color: ratingColor(r.rating))
+                StatLine(label: String(localized: "Idle latency"), value: String(format: "%.0f ms", r.baseLatencyMs))
+                if let name = r.interface { StatLine(label: String(localized: "Interface"), value: name) }
+                StatLine(label: String(localized: "Tested"),
+                         value: date.formatted(date: .omitted, time: .shortened))
+            }
+            Spacer(minLength: 0)
+            runButton(String(localized: "Run again"))
+        }
+    }
+
+    private func figure(_ icon: String, _ bps: Double, _ tint: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
+            Image(systemName: icon).font(.system(size: 16 * s, weight: .bold)).foregroundStyle(tint)
+            Text(SpeedTestResult.formatMbps(bps))
+                .font(.system(size: 24 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+        }
+    }
+
+    private func runButton(_ title: String) -> some View {
+        Button { runner.run() } label: { pill(title, filled: true) }
+            .buttonStyle(.plain)
+    }
+
+    private func pill(_ title: String, filled: Bool) -> some View {
+        Text(title)
+            .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
+            .foregroundStyle(filled ? Color.white : DS.Ink.secondary)
+            .padding(.horizontal, 16 * s).padding(.vertical, 7 * s)
+            .background(Capsule().fill(filled ? DS.Accent.cpu : DS.Surface.raised))
+    }
+
+    private func ratingText(_ r: SpeedTestResult.Rating) -> String {
+        switch r {
+        case .low:    return String(localized: "Low")
+        case .medium: return String(localized: "Medium")
+        case .high:   return String(localized: "High")
+        }
+    }
+
+    private func ratingColor(_ r: SpeedTestResult.Rating) -> Color {
+        switch r {
+        case .low:    return DS.Severity.elevated
+        case .medium: return DS.Ink.secondary
+        case .high:   return DS.Severity.good
         }
     }
 }

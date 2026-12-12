@@ -75,8 +75,10 @@ struct DashboardView: View {
     private var content: some View {
         GeometryReader { geo in
             let scale = CGFloat(DashboardLayout.scale(width: geo.size.width, height: geo.size.height))
-            let columns = DashboardLayout.columns(width: geo.size.width, tileCount: panels.count)
-            let rows = DashboardLayout.rows(tileCount: panels.count, columns: columns)
+            // The speed test is one more tile after the user's panels.
+            let tileCount = panels.count + 1
+            let columns = DashboardLayout.columns(width: geo.size.width, tileCount: tileCount)
+            let rows = DashboardLayout.rows(tileCount: tileCount, columns: columns)
             let gap = Self.gap * scale
             // What the padding, header, verdict and the gaps between them take; all
             // of it grows with the scale, so what is left can be shared out between
@@ -100,6 +102,7 @@ struct DashboardView: View {
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityAction(.default) { openDetail(panel) }
                         }
+                        SpeedTestTile(runner: engine.speedTest, height: tileHeight)
                     }
                 }
                 .padding(.horizontal, 20 * scale)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: A speed test
+
+**Added**
+- **A Speed Test tile on the dashboard.** It does nothing until you click **Run test**. It then measures download, upload, idle latency and responsiveness using macOS's own `networkQuality` tool (about 20 seconds, using Apple's test servers), shows the result with the time it was taken, and keeps it until you run it again or quit. **Cancel** stops a run in progress. It is on the dashboard only, not in the overview.
+
 ## v1.6.0: The dashboard *(2026-12-12)*
 
 **Added**

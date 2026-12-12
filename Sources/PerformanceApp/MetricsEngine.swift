@@ -187,6 +187,10 @@ final class MetricsEngine: ObservableObject {
     private let powerSampler: PowerSampling = PowerSampler()
     private let bluetoothSampler = BluetoothSampler()
 
+    /// The on-demand speed test shown on the dashboard. It lives here so a
+    /// result survives the dashboard window being closed and reopened.
+    let speedTest = SpeedTestRunner()
+
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
         case memory     = "Memory"
