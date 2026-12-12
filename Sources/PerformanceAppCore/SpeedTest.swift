@@ -44,3 +44,27 @@ public enum SpeedTestParser {
             interface: object["interface_name"] as? String)
     }
 }
+
+/// The dial behind the running speed test: how fast the line is right now, set
+/// against a scale that grows only as far as it has to.
+public enum SpeedGaugeScale {
+    private static let steps: [Double] = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000]
+
+    /// The smallest readable top-of-dial that holds `mbps`. Past the last step it
+    /// keeps going in the same 2.5× rhythm, so any real speed fits.
+    public static func ceiling(forMbps mbps: Double) -> Double {
+        var top = steps.last!
+        if let fit = steps.first(where: { $0 >= mbps }) { return fit }
+        while top < mbps { top *= 2.5 }
+        return top
+    }
+
+    /// The network sampler reports kilobytes (decimal) per second.
+    public static func megabits(fromKBps kbps: Double) -> Double { kbps * 8 / 1000 }
+
+    /// How far round the dial, 0 to 1.
+    public static func fraction(mbps: Double, ceiling: Double) -> Double {
+        guard ceiling > 0 else { return 0 }
+        return min(max(mbps / ceiling, 0), 1)
+    }
+}

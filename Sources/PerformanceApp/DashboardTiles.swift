@@ -560,6 +560,8 @@ struct BluetoothTile: View {
 /// upload and responsiveness from macOS's own `networkQuality`.
 struct SpeedTestTile: View {
     @ObservedObject var runner: SpeedTestRunner
+    /// Read only for the live rate while a test runs.
+    @ObservedObject var engine: MetricsEngine
     let height: CGFloat
     @Environment(\.dashScale) private var s
 
@@ -572,8 +574,8 @@ struct SpeedTestTile: View {
             case .idle:
                 prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
                        button: String(localized: "Run test"))
-            case .running:
-                running
+            case .running(let since):
+                running(since: since)
             case .finished(let result, let date):
                 finished(result, date)
             case .failed(let message):
@@ -593,22 +595,49 @@ struct SpeedTestTile: View {
         }
     }
 
-    private var running: some View {
-        VStack(alignment: .leading, spacing: 12 * s) {
-            HStack(spacing: 10 * s) {
-                ProgressView().controlSize(.small)
-                Text(String(localized: "Testing…"))
-                    .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
-                    .foregroundStyle(DS.Ink.primary)
+    @State private var peakMbps: Double = 0
+
+    private func running(since start: Date) -> some View {
+        let down = SpeedGaugeScale.megabits(fromKBps: engine.downloadSpeedKBps)
+        let up = SpeedGaugeScale.megabits(fromKBps: engine.uploadSpeedKBps)
+        let ceiling = SpeedGaugeScale.ceiling(forMbps: max(peakMbps, down))
+        return VStack(spacing: 8 * s) {
+            SpeedGauge(mbps: down, ceiling: ceiling, color: color)
+                .frame(maxHeight: .infinity)
+            HStack(spacing: 16 * s) {
+                live("arrow.down", down, MetricTheme.networkDown)
+                live("arrow.up", up, MetricTheme.networkUp)
             }
-            Text(String(localized: "Download and upload run together. Other traffic on this Mac will lower the result."))
-                .font(.system(size: 12 * s, weight: .medium, design: .rounded))
-                .foregroundStyle(DS.Ink.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            TimelineView(.periodic(from: start, by: 0.25)) { context in
+                let elapsed = max(0, context.date.timeIntervalSince(start))
+                VStack(spacing: 5 * s) {
+                    ProgressView(value: min(elapsed / SpeedTestRunner.duration, 1))
+                        .tint(color)
+                    HStack {
+                        Text(String(localized: "Testing…"))
+                        Spacer()
+                        Text(String(format: String(localized: "%d s"), Int(elapsed)))
+                            .monospacedDigit()
+                    }
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+                }
+            }
             Button { runner.cancel() } label: { pill(String(localized: "Cancel"), filled: false) }
                 .buttonStyle(.plain)
         }
+        .onChange(of: down) { _, now in peakMbps = max(peakMbps, now) }
+        .onAppear { peakMbps = 0 }
+    }
+
+    private func live(_ icon: String, _ mbps: Double, _ tint: Color) -> some View {
+        HStack(spacing: 5 * s) {
+            Image(systemName: icon).font(.system(size: 12 * s, weight: .bold)).foregroundStyle(tint)
+            Text(SpeedTestResult.formatMbps(mbps * 1_000_000))
+                .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary).monospacedDigit().lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func finished(_ r: SpeedTestResult, _ date: Date) -> some View {
@@ -668,5 +697,57 @@ struct SpeedTestTile: View {
         case .medium: return DS.Ink.secondary
         case .high:   return DS.Severity.good
         }
+    }
+}
+
+/// A 270° dial: the live download rate as a glowing arc, with the figure in the
+/// middle and the dial's top speed at its right foot.
+private struct SpeedGauge: View {
+    let mbps: Double
+    let ceiling: Double
+    let color: Color
+
+    @Environment(\.dashScale) private var s
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let sweep = 0.75   // fraction of the circle the dial covers
+
+    var body: some View {
+        let fraction = SpeedGaugeScale.fraction(mbps: mbps, ceiling: ceiling)
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let line = max(side * 0.09, 6)
+            ZStack {
+                Circle().trim(from: 0, to: sweep)
+                    .stroke(color.opacity(0.14), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(135))
+                Circle().trim(from: 0, to: max(sweep * fraction, 0.004))
+                    .stroke(AngularGradient(colors: [color.opacity(0.5), color], center: .center,
+                                            startAngle: .degrees(0), endAngle: .degrees(360 * sweep)),
+                            style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(135))
+                    .shadow(color: color.opacity(0.5), radius: 4)
+                VStack(spacing: 0) {
+                    Text(String(format: mbps < 10 ? "%.1f" : "%.0f", mbps))
+                        .font(.system(size: side * 0.26, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                        .minimumScaleFactor(0.5).lineLimit(1)
+                    Text("Mbps")
+                        .font(.system(size: max(side * 0.085, 10), weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                Text(ceiling >= 1000 ? String(format: "%.1f G", ceiling / 1000) : String(format: "%.0f", ceiling))
+                    .font(.system(size: max(side * 0.075, 9), weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+                    .position(x: geo.size.width / 2 + side * 0.33, y: geo.size.height / 2 + side * 0.46)
+            }
+            .padding(line / 2)
+            .frame(width: side, height: side)
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: mbps)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Live download speed"))
+        .accessibilityValue(String(format: "%.0f Mbps", mbps))
     }
 }

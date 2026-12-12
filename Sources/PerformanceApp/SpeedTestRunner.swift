@@ -8,7 +8,7 @@ import PerformanceAppCore
 final class SpeedTestRunner: ObservableObject {
     enum State: Equatable {
         case idle
-        case running
+        case running(since: Date)
         case finished(SpeedTestResult, Date)
         case failed(String)
     }
@@ -16,17 +16,20 @@ final class SpeedTestRunner: ObservableObject {
     @Published private(set) var state: State = .idle
 
     /// Longest a run may take. The tool normally finishes sooner.
-    private static let maximumSeconds = 25
+    fileprivate static let maximumSeconds = 25
 
     private var process: Process?
     private var cancelled = false
 
-    var isRunning: Bool { state == .running }
+    var isRunning: Bool { if case .running = state { return true } else { return false } }
+
+    /// Longest a run may take, for a progress bar.
+    static var duration: TimeInterval { TimeInterval(maximumSeconds) }
 
     func run() {
         guard !isRunning else { return }
         cancelled = false
-        state = .running
+        state = .running(since: Date())
 
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/networkQuality")

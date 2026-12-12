@@ -51,3 +51,35 @@ struct SpeedTestTests {
         #expect(SpeedTestResult.formatMbps(1_200_000_000) == "1.2 Gbps")
     }
 }
+
+@Suite("SpeedGaugeScale")
+struct SpeedGaugeScaleTests {
+
+    @Test func theScaleRoundsUpToAReadableCeiling() {
+        #expect(SpeedGaugeScale.ceiling(forMbps: 0) == 10)
+        #expect(SpeedGaugeScale.ceiling(forMbps: 9) == 10)
+        #expect(SpeedGaugeScale.ceiling(forMbps: 11) == 25)
+        #expect(SpeedGaugeScale.ceiling(forMbps: 99) == 100)
+        #expect(SpeedGaugeScale.ceiling(forMbps: 101) == 250)
+        #expect(SpeedGaugeScale.ceiling(forMbps: 940) == 1000)
+    }
+
+    @Test func aValueExactlyOnACeilingStaysOnIt() {
+        #expect(SpeedGaugeScale.ceiling(forMbps: 100) == 100)
+    }
+
+    @Test func beyondTheTopStepTheScaleKeepsGrowing() {
+        #expect(SpeedGaugeScale.ceiling(forMbps: 12_000) == 25_000)
+    }
+
+    @Test func kilobytesPerSecondBecomeMegabitsPerSecond() {
+        #expect(SpeedGaugeScale.megabits(fromKBps: 12_500) == 100)
+        #expect(SpeedGaugeScale.megabits(fromKBps: 0) == 0)
+    }
+
+    @Test func fractionIsClampedToTheDial() {
+        #expect(SpeedGaugeScale.fraction(mbps: 50, ceiling: 100) == 0.5)
+        #expect(SpeedGaugeScale.fraction(mbps: 500, ceiling: 100) == 1)
+        #expect(SpeedGaugeScale.fraction(mbps: -3, ceiling: 100) == 0)
+    }
+}

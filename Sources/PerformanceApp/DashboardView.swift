@@ -102,7 +102,7 @@ struct DashboardView: View {
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityAction(.default) { openDetail(panel) }
                         }
-                        SpeedTestTile(runner: engine.speedTest, height: tileHeight)
+                        SpeedTestTile(runner: engine.speedTest, engine: engine, height: tileHeight)
                     }
                 }
                 .padding(.horizontal, 20 * scale)
