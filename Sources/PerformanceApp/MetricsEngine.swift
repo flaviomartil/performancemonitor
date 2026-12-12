@@ -200,6 +200,9 @@ final class MetricsEngine: ObservableObject {
 
     /// A local Ollama server's state, for the dashboard's Ollama tile.
     let ollama = OllamaMonitor()
+    /// Notifications for the three tiles above; created once preferences are
+    /// loaded. See ServiceAlertCoordinator.
+    private var serviceAlerts: ServiceAlertCoordinator?
 
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
@@ -620,6 +623,7 @@ final class MetricsEngine: ObservableObject {
             if enabled { self?.fetchPublicIP() } else { self?.publicIP = nil }
         }
         alerts.loadPreferences()
+        serviceAlerts = ServiceAlertCoordinator(alerts: alerts, services: serviceStatus, ai: aiUsage, ollama: ollama)
 
         // Publish Bluetooth results as the sampler produces them.
         bluetoothSampler.onDevices = { [weak self] in self?.bluetoothDevices = $0 }

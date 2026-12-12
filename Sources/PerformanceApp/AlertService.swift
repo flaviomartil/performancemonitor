@@ -55,6 +55,23 @@ final class AlertService: ObservableObject {
         didSet { ud.set(alertSustainSeconds, forKey: "alertSustainSeconds") }
     }
 
+    // Alerts for the dashboard's Services, AI Usage and Ollama tiles. Off by
+    // default, and each one makes its monitor keep checking in the background
+    // (see ServiceAlertCoordinator), so each is its own opt-in.
+    @Published var serviceOutageAlerts: Bool = false {
+        didSet { ud.set(serviceOutageAlerts, forKey: "serviceOutageAlerts"); if serviceOutageAlerts { requestAuth() } }
+    }
+    @Published var copilotCreditAlerts: Bool = false {
+        didSet { ud.set(copilotCreditAlerts, forKey: "copilotCreditAlerts"); if copilotCreditAlerts { requestAuth() } }
+    }
+    /// Percent of the Copilot allowance used at which to notify.
+    @Published var copilotAlertThresholdPercent: Int = 90 {
+        didSet { ud.set(copilotAlertThresholdPercent, forKey: "copilotAlertThresholdPercent") }
+    }
+    @Published var ollamaStoppedAlerts: Bool = false {
+        didSet { ud.set(ollamaStoppedAlerts, forKey: "ollamaStoppedAlerts"); if ollamaStoppedAlerts { requestAuth() } }
+    }
+
     private var lastFired: [String: Date] = [:]
     private let cooldown: TimeInterval = 300
     private var dwellTracker = AlertDwellTracker()
@@ -66,6 +83,12 @@ final class AlertService: ObservableObject {
         if let v = bool("overviewWarningsEnabled") { overviewWarningsEnabled = v }
         if let topics = ud.stringArray(forKey: "disabledOverviewTopics") {
             disabledOverviewTopics = Set(topics.compactMap(SystemFinding.Topic.init(rawValue:)))
+        }
+        if let v = bool("serviceOutageAlerts")       { serviceOutageAlerts    = v }
+        if let v = bool("copilotCreditAlerts")       { copilotCreditAlerts    = v }
+        if let v = bool("ollamaStoppedAlerts")       { ollamaStoppedAlerts    = v }
+        if ud.object(forKey: "copilotAlertThresholdPercent") != nil {
+            copilotAlertThresholdPercent = ud.integer(forKey: "copilotAlertThresholdPercent")
         }
         if let v = bool("alertsEnabled")            { alertsEnabled          = v }
         if let v = bool("cpuAlertEnabled")           { cpuEnabled             = v }
@@ -112,11 +135,11 @@ final class AlertService: ObservableObject {
     /// Posts a notification that is not one of the threshold alerts, so it
     /// bypasses the cooldown those share. Used for the weekly summary, which is
     /// scheduled rather than triggered.
-    func post(title: String, body: String) {
+    func post(title: String, body: String, kind: String = "digest") {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body  = body
-        let req = UNNotificationRequest(identifier: "digest-\(Date().timeIntervalSince1970)",
+        let req = UNNotificationRequest(identifier: "\(kind)-\(Date().timeIntervalSince1970)",
                                         content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req)
     }

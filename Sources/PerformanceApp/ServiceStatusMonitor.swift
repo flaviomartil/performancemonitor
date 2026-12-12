@@ -41,6 +41,8 @@ final class ServiceStatusMonitor: ObservableObject {
     @Published private(set) var lastChecked: Date?
     @Published private(set) var isRefreshing = false
 
+    private var background: Task<Void, Never>?
+    private var visiblePollers = 0
     private static let interval: Duration = .seconds(300)
     private static let freshness: TimeInterval = 60
 
@@ -56,12 +58,33 @@ final class ServiceStatusMonitor: ObservableObject {
     /// Checks now (unless a check ran in the last minute), then every five
     /// minutes until the calling task is cancelled.
     func poll() async {
+        visiblePollers += 1
+        defer { visiblePollers -= 1 }
         while !Task.isCancelled {
             if lastChecked.map({ Date().timeIntervalSince($0) > Self.freshness }) ?? true {
                 await refresh()
             }
             try? await Task.sleep(for: Self.interval)
         }
+    }
+
+    /// Keeps checking without the tile, for the outage alert. The tile's own
+    /// `poll()` takes over while it is on screen, so the two never double up.
+    func startBackgroundPolling() {
+        guard background == nil else { return }
+        background = Task {
+            while !Task.isCancelled {
+                if visiblePollers == 0, lastChecked.map({ Date().timeIntervalSince($0) > Self.freshness }) ?? true {
+                    await refresh()
+                }
+                try? await Task.sleep(for: Self.interval)
+            }
+        }
+    }
+
+    func stopBackgroundPolling() {
+        background?.cancel()
+        background = nil
     }
 
     func refresh() async {

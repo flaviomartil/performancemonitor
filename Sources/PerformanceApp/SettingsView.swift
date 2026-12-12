@@ -960,6 +960,38 @@ private struct AlertsTab: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    SettingsSection(icon: "cloud.bolt.fill", title: String(localized: "Dashboard tile alerts"), color: DS.Accent.gpu) {
+                        SettingsRow(label: String(localized: "Cloud service outages")) {
+                            Toggle("", isOn: $alerts.serviceOutageAlerts).labelsHidden()
+                        }
+                        Text(String(localized: "Notifies when GitHub, Azure, AWS or Google Cloud reports a problem or an outage. Keeps checking in the background, every 5 minutes, even with the dashboard closed."))
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsDivider()
+                        SettingsRow(label: String(localized: "Copilot credits running low")) {
+                            Toggle("", isOn: $alerts.copilotCreditAlerts).labelsHidden()
+                        }
+                        if alerts.copilotCreditAlerts {
+                            SettingsRow(label: String(localized: "Notify at")) {
+                                Picker("", selection: $alerts.copilotAlertThresholdPercent) {
+                                    ForEach([50, 70, 80, 90, 95, 100], id: \.self) { Text("\($0)%").tag($0) }
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.menu)
+                                .frame(maxWidth: 100)
+                            }
+                        }
+                        Text(String(localized: "Notifies once per month when the share of your Copilot credits used reaches this. Needs the GitHub token from the AI Usage tile. Keeps checking in the background, every 10 minutes, even with the dashboard closed."))
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsDivider()
+                        SettingsRow(label: String(localized: "Ollama stops running")) {
+                            Toggle("", isOn: $alerts.ollamaStoppedAlerts).labelsHidden()
+                        }
+                        Text(String(localized: "Notifies when a local Ollama server that was running stops answering. Keeps checking in the background, every 30 seconds, even with the dashboard closed."))
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .padding(16)
