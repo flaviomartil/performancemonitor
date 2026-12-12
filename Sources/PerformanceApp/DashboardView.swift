@@ -21,6 +21,7 @@ struct DashboardView: View {
     @State private var window: NSWindow?
     @AppStorage("dashboard.keepOnTop") private var keepOnTop = false
 
+    // Base sizes, at scale 1. Everything below is multiplied by the window's scale.
     private static let gap: CGFloat = 14
     private static let minimumTileHeight: CGFloat = 270
 
@@ -76,20 +77,22 @@ struct DashboardView: View {
             let scale = CGFloat(DashboardLayout.scale(width: geo.size.width, height: geo.size.height))
             let columns = DashboardLayout.columns(width: geo.size.width, tileCount: panels.count)
             let rows = DashboardLayout.rows(tileCount: panels.count, columns: columns)
-            // What the padding, header and verdict take (the last two grow with the
-            // scale), so what is left can be shared out between the rows.
-            let chrome = 82 + 63 * scale
+            let gap = Self.gap * scale
+            // What the padding, header, verdict and the gaps between them take; all
+            // of it grows with the scale, so what is left can be shared out between
+            // the rows.
+            let chrome = 146 * scale
             let tileHeight = CGFloat(DashboardLayout.tileHeight(
                 available: Double(geo.size.height - chrome),
-                rows: rows, gap: Double(Self.gap), minimum: Double(Self.minimumTileHeight)))
+                rows: rows, gap: Double(gap), minimum: Double(Self.minimumTileHeight * scale)))
 
             ScrollView {
-                VStack(alignment: .leading, spacing: Self.gap) {
+                VStack(alignment: .leading, spacing: gap) {
                     header(scale: scale)
                     VerdictBanner(engine: engine, alerts: engine.alerts, openPanel: openDetail)
                         .environment(\.dashScale, scale)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.gap), count: columns),
-                              spacing: Self.gap) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: columns),
+                              spacing: gap) {
                         ForEach(panels) { panel in
                             tile(for: panel, height: tileHeight)
                                 .contentShape(Rectangle())
@@ -99,9 +102,9 @@ struct DashboardView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 34)
-                .padding(.bottom, 20)
+                .padding(.horizontal, 20 * scale)
+                .padding(.top, 34 * scale)
+                .padding(.bottom, 20 * scale)
             }
             .environment(\.dashScale, scale)
         }

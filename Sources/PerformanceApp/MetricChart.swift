@@ -45,6 +45,10 @@ struct MetricChart: View {
     /// the accessibility tree instead of announcing per-data-point marks.
     let accessibilityDescription: String
 
+    /// 1 everywhere but the dashboard, which raises it with its window size so axis
+    /// labels stay readable on a large display.
+    @Environment(\.dashScale) private var s
+
     init(values: [Double], unit: String = "", fixedMax: Double? = nil, showAxes: Bool = true, showGridLines: Bool = false, fillFrame: Bool = false, color: Color = .accentColor, style: ChartDisplayStyle = .area, accessibilityDescription: String = "", valueFormatter: @escaping (Double) -> String = { String(format: "%.1f", $0) }) {
         self.values = values
         self.unit = unit
@@ -108,7 +112,7 @@ struct MetricChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .annotation(position: .top, alignment: .trailing) {
                         Text(valueFormatter(currentValue))
-                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .font(.system(size: 10 * s, weight: .semibold).monospacedDigit())
                             .foregroundStyle(color)
                     }
             }
@@ -122,7 +126,7 @@ struct MetricChart: View {
                     AxisValueLabel {
                         if let v = value.as(Double.self) {
                             Text(valueFormatter(v))
-                                .font(.caption2)
+                                .font(.system(size: 10 * s))
                                 .foregroundStyle(DS.Ink.tertiary)
                         }
                     }

@@ -177,7 +177,7 @@ struct CPUTile: View {
                 .frame(minHeight: 60, maxHeight: .infinity)
             CoreBars(values: engine.perCoreUsage, performanceCount: engine.performanceCoreCount, color: MetricTheme.cpu)
                 .frame(height: 30 * s)
-            if height > 330 {
+            if height > 330 * s {
                 ProcessRows(title: String(localized: "Top CPU"), processes: engine.topCPUProcesses,
                             unit: "%", color: MetricTheme.cpu)
             }
@@ -219,7 +219,7 @@ struct MemoryTile: View {
             .foregroundStyle(DS.Ink.secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            if height > 330 {
+            if height > 330 * s {
                 ProcessRows(title: String(localized: "Top Memory"), processes: engine.topMemoryProcesses,
                             unit: "%", color: MetricTheme.memory)
             } else {

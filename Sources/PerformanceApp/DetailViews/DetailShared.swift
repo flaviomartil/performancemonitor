@@ -102,11 +102,12 @@ func detailRow(_ label: String, _ value: String) -> some View {
 struct EarbudBatteryPill: View {
     let label: String
     let pct: Int
+    @Environment(\.dashScale) private var s
     init(_ label: String, _ pct: Int) { self.label = label; self.pct = pct }
     var body: some View {
-        HStack(spacing: 2) {
-            Text(label).font(.caption2).foregroundStyle(DS.Ink.tertiary)
-            Text(String(format: "%ld%%", pct)).font(.caption2.monospacedDigit()).foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
+        HStack(spacing: 2 * s) {
+            Text(label).font(.system(size: 10 * s)).foregroundStyle(DS.Ink.tertiary)
+            Text(String(format: "%ld%%", pct)).font(.system(size: 10 * s).monospacedDigit()).foregroundStyle(pct < 20 ? DS.Severity.critical : DS.Ink.secondary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -428,6 +429,7 @@ struct ProcessListView: View {
 
 struct WiFiSignalBars: View {
     let rssi: Int   // dBm, e.g. -55
+    @Environment(\.dashScale) private var s
 
     private var bars: Int { WiFiSignal.bars(forRSSI: rssi) }
 
@@ -442,23 +444,23 @@ struct WiFiSignalBars: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 10 * s) {
             // 4 bars of increasing height — decorative; the text alongside already
             // states the signal quality in words plus the raw dBm value.
-            HStack(alignment: .bottom, spacing: 3) {
+            HStack(alignment: .bottom, spacing: 3 * s) {
                 ForEach(1...4, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 2)
+                    RoundedRectangle(cornerRadius: 2 * s)
                         .fill(i <= bars ? color : DS.Ink.secondary.opacity(0.25))
-                        .frame(width: 7, height: CGFloat(i) * 5 + 4)
+                        .frame(width: 7 * s, height: (CGFloat(i) * 5 + 4) * s)
                 }
             }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 10 * s, weight: .semibold))
                     .foregroundStyle(color)
                 Text("\(rssi) dBm")
-                    .font(.caption2.monospacedDigit())
+                    .font(.system(size: 10 * s).monospacedDigit())
                     .foregroundStyle(DS.Ink.secondary)
             }
         }

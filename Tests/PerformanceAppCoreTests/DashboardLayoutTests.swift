@@ -52,8 +52,28 @@ struct DashboardLayoutTests {
         #expect(abs(s - 1.2) < 0.001)
     }
 
-    @Test func scaleStopsAtOnePointEight() {
-        #expect(DashboardLayout.scale(width: 6000, height: 4000) == 1.8)
+    @Test func aFourKDisplayAtNativeSizeScalesUpToFillIt() {
+        // 3840x2160 points is a 4K panel run at its native size. The limiting
+        // dimension is the height: 2160 / 880.
+        let s = DashboardLayout.scale(width: 3840, height: 2160)
+        #expect(abs(s - 2160.0 / 880.0) < 0.001)
+        #expect(s > 2.4)
+    }
+
+    @Test func aRetinaFourKSettingScalesModestly() {
+        // The usual 4K setting is 1920x1080 points at 2x.
+        let s = DashboardLayout.scale(width: 1920, height: 1080)
+        #expect(abs(s - 1080.0 / 880.0) < 0.001)
+    }
+
+    @Test func fourKKeepsFourColumnsAndTwoRows() {
+        let columns = DashboardLayout.columns(width: 3840, tileCount: 8)
+        #expect(columns == 4)
+        #expect(DashboardLayout.rows(tileCount: 8, columns: columns) == 2)
+    }
+
+    @Test func scaleStopsAtTwoPointSix() {
+        #expect(DashboardLayout.scale(width: 9000, height: 6000) == 2.6)
     }
 
     @Test func tilesShareTheHeightLeftAfterTheGaps() {

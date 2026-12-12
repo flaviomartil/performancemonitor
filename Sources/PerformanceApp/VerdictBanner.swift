@@ -115,7 +115,7 @@ struct VerdictBanner: View {
                 Image(systemName: symbol(for: finding.kind))
                     .font(.system(size: 10 * s, weight: .semibold))
                     .foregroundStyle(tint(for: finding.severity))
-                    .frame(width: 13)
+                    .frame(width: 13 * s)
                     .padding(.top, 1)
                     .symbolEffectsRemoved()
                 VStack(alignment: .leading, spacing: 3) {
