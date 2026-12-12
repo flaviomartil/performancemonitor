@@ -4,7 +4,7 @@
 
 Please report security issues **privately**, not in a public issue.
 
-Use GitHub's private vulnerability reporting: go to the [Security tab](https://github.com/inequitas/performancemonitor/security) and click **Report a vulnerability**. That opens a private thread visible only to you and the maintainer.
+Use GitHub's private vulnerability reporting: go to the [Security tab](https://github.com/mariotristan/performancemonitor/security) and click **Report a vulnerability**. That opens a private thread visible only to you and the maintainer.
 
 Please include what you found, how to reproduce it, which version you were running (Settings → About shows the version and update channel), and your macOS and chip generation.
 

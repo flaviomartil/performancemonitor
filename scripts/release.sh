@@ -32,7 +32,7 @@ cd "$(dirname "$0")/.."
 #   f) [--publish only] gh release create vVERSION <zip> <zip>.sig
 #      --title <title> --notes-file <notes> [--prerelease for beta]
 #   g) [--publish, stable only] best-effort scripts/update_tap.sh bump of the
-#      Homebrew cask in inequitas/homebrew-tap — a failure here warns but
+#      Homebrew cask in mariotristan/homebrew-tap — a failure here warns but
 #      never fails the release, which has already succeeded by this point.
 
 PUBLISH=false
@@ -221,7 +221,7 @@ echo "==> Released ${TAG}."
 if [ "$BETA" = false ]; then
     echo "==> Updating Homebrew tap..."
     if ! bash scripts/update_tap.sh "$VERSION" "$ZIP_PATH"; then
-        echo "WARNING: failed to update inequitas/homebrew-tap for ${TAG}." >&2
+        echo "WARNING: failed to update mariotristan/homebrew-tap for ${TAG}." >&2
         echo "         The GitHub release itself succeeded — update the cask manually:" >&2
         echo "         scripts/update_tap.sh ${VERSION} ${ZIP_PATH}" >&2
     fi

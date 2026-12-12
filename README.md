@@ -130,9 +130,18 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## Installation
 
-Download builds will be published on this repository's [Releases](https://github.com/mariotristan/performancemonitor/releases) page. Until then, build it yourself, which takes a minute (see [Building from Source](#building-from-source)).
+### Homebrew
 
-On first launch, grant **Bluetooth** permission when prompted to see Bluetooth device info.
+```bash
+brew install --cask mariotristan/tap/performance-monitor
+```
+
+### Manual
+
+1. Download `PerformanceApp.zip` from [Releases](https://github.com/mariotristan/performancemonitor/releases)
+2. Unzip and drag **Performance Monitor.app** to `/Applications`
+3. Launch it; the app appears in your menu bar
+4. Grant **Bluetooth** permission when prompted to see Bluetooth device info
 
 > **Gatekeeper note:** The app is ad-hoc signed (no Apple Developer ID). On first launch, right-click the app → **Open** to bypass the unidentified developer warning.
 
@@ -174,6 +183,16 @@ The app makes exactly three network requests: an update check against GitHub, an
 you can switch off, and a latency probe to a host you pick in Settings. These are the only three.
 
 ---
+
+## Releasing
+
+Releases are built and published by GitHub Actions. Bump `VERSION`, add a `## vX.Y.Z` section to `CHANGELOG.md`, merge, then push a tag:
+
+```bash
+git tag v1.6.0 && git push origin v1.6.0
+```
+
+The **Release** workflow tests, builds, signs the update archive, creates the GitHub release and bumps the Homebrew cask. A tag like `v1.6.0-beta.1` publishes a pre-release for the beta channel instead. The workflow needs two repository secrets: `UPDATE_SIGNING_KEY` (the contents of `scripts/private_key.txt`) and `HOMEBREW_TAP_TOKEN` (a token with write access to `mariotristan/homebrew-tap`). Pushes and pull requests run **CI**; changes under `site/` redeploy the website.
 
 ## License
 
