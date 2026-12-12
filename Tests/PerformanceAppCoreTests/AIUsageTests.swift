@@ -1,0 +1,135 @@
+import Testing
+import Foundation
+@testable import PerformanceAppCore
+
+@Suite("CopilotQuota")
+struct CopilotQuotaTests {
+
+    private let sample = """
+    { "copilot_plan": "business", "quota_reset_date_utc": "2027-01-01T00:00:00.000Z",
+      "quota_snapshots": {
+        "chat": { "unlimited": true, "entitlement": 0, "credits_used": 0, "remaining": 0 },
+        "premium_interactions": { "unlimited": false, "entitlement": 20000, "credits_used": 17466,
+                                  "remaining": 2534, "percent_remaining": 12.6 } } }
+    """
+
+    @Test func readsUsedIncludedRemainingAndReset() throws {
+        let q = try #require(CopilotQuota.parse(Data(sample.utf8)))
+        #expect(q.plan == "business")
+        #expect(q.used == 17_466)
+        #expect(q.included == 20_000)
+        #expect(q.remaining == 2_534)
+        #expect(q.resetDate == ISO8601DateFormatter().date(from: "2027-01-01T00:00:00Z"))
+    }
+
+    @Test func fractionUsedIsUsedOverIncluded() throws {
+        let q = try #require(CopilotQuota.parse(Data(sample.utf8)))
+        #expect(abs(q.fractionUsed - 0.8733) < 0.0001)
+    }
+
+    @Test func noCreditAllowanceIsNotAQuota() {
+        let none = #"{"quota_snapshots":{"premium_interactions":{"entitlement":0,"credits_used":0,"remaining":0}}}"#
+        #expect(CopilotQuota.parse(Data(none.utf8)) == nil)
+        #expect(CopilotQuota.parse(Data(#"{"copilot_plan":"free"}"#.utf8)) == nil)
+        #expect(CopilotQuota.parse(Data("nope".utf8)) == nil)
+    }
+
+    @Test func overUsingTheAllowanceClampsTheBarButNotTheNumbers() throws {
+        let over = #"{"quota_snapshots":{"premium_interactions":{"entitlement":100,"credits_used":130,"remaining":0}}}"#
+        let q = try #require(CopilotQuota.parse(Data(over.utf8)))
+        #expect(q.used == 130)
+        #expect(q.fractionUsed == 1)
+    }
+}
+
+@Suite("ClaudeUsage")
+struct ClaudeUsageTests {
+
+    private func line(id: String, ts: String, input: Int = 2, output: Int = 190, write: Int = 100, read: Int = 5000) -> String {
+        #"{"timestamp":"\#(ts)","requestId":"r-\#(id)","message":{"id":"\#(id)","usage":{"input_tokens":\#(input),"output_tokens":\#(output),"cache_creation_input_tokens":\#(write),"cache_read_input_tokens":\#(read)}}}"#
+    }
+
+    @Test func readsTokensAndTimestampFromALogLine() throws {
+        let e = try #require(ClaudeUsageParser.entry(fromLine: line(id: "m1", ts: "2026-12-11T03:58:30.797Z")))
+        #expect(e.id == "m1")
+        #expect(e.input == 2 && e.output == 190 && e.cacheWrite == 100 && e.cacheRead == 5000)
+        #expect(e.timestamp == ISO8601DateFormatter.withFractionalSeconds.date(from: "2026-12-11T03:58:30.797Z"))
+    }
+
+    @Test func linesWithoutUsageAreSkipped() {
+        #expect(ClaudeUsageParser.entry(fromLine: #"{"type":"user","message":{"role":"user","content":"hi"}}"#) == nil)
+        #expect(ClaudeUsageParser.entry(fromLine: "not json") == nil)
+        #expect(ClaudeUsageParser.entry(fromLine: "") == nil)
+    }
+
+    @Test func aMessageLoggedTwiceIsCountedOnce() throws {
+        let a = try #require(ClaudeUsageParser.entry(fromLine: line(id: "m1", ts: "2026-12-11T03:58:30.797Z")))
+        let b = try #require(ClaudeUsageParser.entry(fromLine: line(id: "m1", ts: "2026-12-11T03:58:30.799Z")))
+        let totals = ClaudeUsageAggregator.totals([a, b], from: .distantPast, to: .distantFuture)
+        #expect(totals.output == 190)
+    }
+
+    @Test func aStreamedMessageCountsItsLargestFigures() throws {
+        let partial = try #require(ClaudeUsageParser.entry(fromLine: line(id: "m1", ts: "2026-12-11T03:58:30.797Z", output: 10)))
+        let final = try #require(ClaudeUsageParser.entry(fromLine: line(id: "m1", ts: "2026-12-11T03:58:31.000Z", output: 190)))
+        #expect(ClaudeUsageAggregator.totals([partial, final], from: .distantPast, to: .distantFuture).output == 190)
+        #expect(ClaudeUsageAggregator.totals([final, partial], from: .distantPast, to: .distantFuture).output == 190)
+    }
+
+    @Test func totalsOnlyCoverTheWindow() throws {
+        let inside = try #require(ClaudeUsageParser.entry(fromLine: line(id: "a", ts: "2026-12-05T10:00:00.000Z")))
+        let before = try #require(ClaudeUsageParser.entry(fromLine: line(id: "b", ts: "2026-11-30T23:59:59.000Z")))
+        let start = ISO8601DateFormatter().date(from: "2026-12-01T00:00:00Z")!
+        let t = ClaudeUsageAggregator.totals([inside, before], from: start, to: .distantFuture)
+        #expect(t.output == 190)
+        #expect(t.messages == 1)
+    }
+
+    @Test func newTokensExcludeCacheReads() throws {
+        let e = try #require(ClaudeUsageParser.entry(fromLine: line(id: "a", ts: "2026-12-05T10:00:00.000Z")))
+        let t = ClaudeUsageAggregator.totals([e], from: .distantPast, to: .distantFuture)
+        #expect(t.newTokens == 2 + 190 + 100)
+        #expect(t.cacheRead == 5000)
+    }
+
+    @Test func theMonthStartsAtMidnightUTCOnTheFirst() {
+        let now = ISO8601DateFormatter().date(from: "2026-12-12T18:30:00Z")!
+        #expect(ClaudeUsageAggregator.monthStartUTC(containing: now) == ISO8601DateFormatter().date(from: "2026-12-01T00:00:00Z"))
+    }
+}
+
+@Suite("SpendBudget")
+struct SpendBudgetTests {
+
+    @Test func fractionIsSpentOverLimit() {
+        #expect(abs(SpendBudget(spent: 34.09, limit: 400).fraction - 0.085225) < 0.00001)
+    }
+
+    @Test func aMissingLimitReadsAsZeroNotACrash() {
+        #expect(SpendBudget(spent: 10, limit: 0).fraction == 0)
+    }
+
+    @Test func spendingPastTheLimitClampsTheBar() {
+        #expect(SpendBudget(spent: 500, limit: 400).fraction == 1)
+    }
+
+    @Test func daysUntilResetRoundUp() {
+        let now = ISO8601DateFormatter().date(from: "2026-12-12T20:03:00Z")!
+        let reset = ISO8601DateFormatter().date(from: "2027-01-01T00:00:00Z")!
+        #expect(ResetCountdown.days(until: reset, from: now) == 20)
+        #expect(ResetCountdown.days(until: now, from: reset) == 0)
+    }
+}
+
+@Suite("TokenFormat")
+struct TokenFormatTests {
+    @Test func countsAreCompactAndKeepOneDecimalWhereItMatters() {
+        #expect(TokenFormat.compact(0) == "0")
+        #expect(TokenFormat.compact(999) == "999")
+        #expect(TokenFormat.compact(1_260) == "1.3K")
+        #expect(TokenFormat.compact(48_000) == "48K")
+        #expect(TokenFormat.compact(12_340_000) == "12M")
+        #expect(TokenFormat.compact(2_400_000) == "2.4M")
+        #expect(TokenFormat.compact(3_100_000_000) == "3.1B")
+    }
+}

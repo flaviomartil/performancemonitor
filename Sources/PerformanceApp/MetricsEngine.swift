@@ -195,6 +195,9 @@ final class MetricsEngine: ObservableObject {
     /// while that tile is on screen.
     let serviceStatus = ServiceStatusMonitor()
 
+    /// Copilot credits and Claude Code usage for the dashboard's AI Usage tile.
+    let aiUsage = AIUsageMonitor()
+
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
         case memory     = "Memory"

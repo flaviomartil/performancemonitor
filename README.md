@@ -118,6 +118,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 - Each tile has a full chart and the detail behind the number; CPU and Memory add their top processes. It follows your panel order, your theme and your Appearance setting
 - A **Speed Test** tile that stays idle until you click **Run test**: download, upload, idle latency and responsiveness from macOS's own `networkQuality`, with the time of the last result
 - A **Services** tile showing whether GitHub, Azure, AWS and Google Cloud report an outage right now, read from each provider's own public status feed. Click a row to open its status page. AWS and Google Cloud report incidents worldwide, so an amber or red row may be in a region you do not use
+- An **AI Usage** tile with your GitHub Copilot credits (used, included, left and the reset date) and Claude Code usage. Copilot needs a GitHub token you paste in the tile's settings; it is kept in the Keychain and sent only to `api.github.com`. It reads GitHub's `copilot_internal/user` endpoint, which GitHub's own clients use but does not document, so it may stop working without notice. Claude's spending limit is a figure you type in, because that balance lives in your Anthropic account; the token counts under it are read from Claude Code's local logs and cover this Mac only
 
 <p align="center">
   <img src="screenshots/dashboard.png" width="900" alt="The dashboard window: CPU, Memory, Disk, Thermal, GPU, Battery, Network and Bluetooth tiles with charts">
@@ -186,8 +187,9 @@ No telemetry, no analytics, no account. Every measurement is taken and displayed
 The app makes three network requests on its own: an update check against GitHub, an optional public-IP lookup
 you can switch off, and a latency probe to a host you pick in Settings. The dashboard adds two more, both only while it is
 open: the speed test, which runs only when you click **Run test** (macOS's own `networkQuality` tool and Apple's test
-servers), and the Services tile, which reads GitHub's, Azure's, AWS's and Google Cloud's public status feeds every
-five minutes.
+servers), the Services tile, which reads GitHub's, Azure's, AWS's and Google Cloud's public status feeds every
+five minutes, and the AI Usage tile, which asks GitHub for your Copilot credits every ten minutes, and only if you have
+pasted a token. Claude Code's usage is read from its log files on your Mac and sent nowhere.
 
 ---
 

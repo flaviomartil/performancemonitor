@@ -25,16 +25,16 @@ final class ServiceStatusMonitor: ObservableObject {
     static let providers: [Provider] = [
         Provider(id: "github", name: "GitHub",
                  feed: URL(string: "https://www.githubstatus.com/api/v2/status.json")!,
-                 page: URL(string: "https://www.githubstatus.com")!, parse: StatusFeedParser.github),
+                 page: URL(string: "https://www.githubstatus.com")!, parse: { StatusFeedParser.github($0) }),
         Provider(id: "azure", name: "Azure",
                  feed: URL(string: "https://azure.status.microsoft/en-us/status/feed/")!,
-                 page: URL(string: "https://azure.status.microsoft/en-us/status")!, parse: StatusFeedParser.azure),
+                 page: URL(string: "https://azure.status.microsoft/en-us/status")!, parse: { StatusFeedParser.azure($0) }),
         Provider(id: "aws", name: "AWS",
                  feed: URL(string: "https://health.aws.amazon.com/public/currentevents")!,
-                 page: URL(string: "https://health.aws.amazon.com/health/status")!, parse: StatusFeedParser.aws),
+                 page: URL(string: "https://health.aws.amazon.com/health/status")!, parse: { StatusFeedParser.aws($0) }),
         Provider(id: "gcp", name: "Google Cloud",
                  feed: URL(string: "https://status.cloud.google.com/incidents.json")!,
-                 page: URL(string: "https://status.cloud.google.com")!, parse: StatusFeedParser.gcp),
+                 page: URL(string: "https://status.cloud.google.com")!, parse: { StatusFeedParser.gcp($0) }),
     ]
 
     @Published private(set) var readings: [String: Reading] = [:]

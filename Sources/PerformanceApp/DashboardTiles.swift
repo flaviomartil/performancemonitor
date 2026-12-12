@@ -844,3 +844,184 @@ struct ServicesTile: View {
         }
     }
 }
+
+// MARK: - AI usage
+
+/// Copilot's credit allowance and Claude Code's usage. Copilot comes from
+/// GitHub with a token the user pastes; Claude's tokens come from its own logs
+/// on this Mac, and its spend is a figure the user keeps up to date by hand.
+struct AIUsageTile: View {
+    @ObservedObject var monitor: AIUsageMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @State private var showingSettings = false
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.memory, title: String(localized: "AI Usage"),
+                 icon: "sparkles", height: height, trailing: {
+            HStack(spacing: 10 * s) {
+                Button { Task { await monitor.refresh() } } label: {
+                    Image(systemName: "arrow.clockwise").opacity(monitor.isRefreshing ? 0.4 : 1)
+                }
+                .disabled(monitor.isRefreshing)
+                .accessibilityLabel(String(localized: "Check now"))
+                Button { showingSettings = true } label: { Image(systemName: "gearshape") }
+                    .accessibilityLabel(String(localized: "AI usage settings"))
+                    .popover(isPresented: $showingSettings, arrowEdge: .bottom) {
+                        AIUsageSettings(monitor: monitor)
+                    }
+            }
+            .font(.system(size: 12 * s, weight: .semibold))
+            .foregroundStyle(DS.Ink.secondary)
+            .buttonStyle(.plain)
+        }) {
+            VStack(alignment: .leading, spacing: 14 * s) {
+                copilotSection
+                Divider().overlay(DS.hairline)
+                claudeSection
+                Spacer(minLength: 0)
+            }
+        }
+        .task { await monitor.poll() }
+    }
+
+    // MARK: Copilot
+
+    private var copilotSection: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            sectionTitle("GitHub Copilot")
+            switch monitor.copilot {
+            case .noToken:
+                note(String(localized: "Add a GitHub token (gear icon) to see your credits."))
+            case .loading:
+                note(String(localized: "Checking…"))
+            case .failed(let message):
+                note(message, color: DS.Severity.elevated)
+            case .ready(let q, _):
+                bar(q.fractionUsed)
+                HStack {
+                    Text("\(q.used.formatted()) / \(q.included.formatted())")
+                        .font(.system(size: 15 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                    Spacer()
+                    Text(String(format: String(localized: "%@ left"), q.remaining.formatted()))
+                        .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                if let reset = q.resetDate { resetLine(reset, timeZone: TimeZone(identifier: "UTC")) }
+            }
+        }
+    }
+
+    // MARK: Claude
+
+    private var claudeSection: some View {
+        VStack(alignment: .leading, spacing: 6 * s) {
+            sectionTitle("Claude Code")
+            if monitor.hasClaudeBudget {
+                bar(monitor.claudeBudget.fraction)
+                HStack {
+                    Text("\(money(monitor.claudeSpent)) / \(money(monitor.claudeLimit))")
+                        .font(.system(size: 15 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                    Spacer()
+                    Text(String(format: String(localized: "%@ left"), money(max(monitor.claudeLimit - monitor.claudeSpent, 0))))
+                        .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                resetLine(monitor.claudeResets, asOf: monitor.claudeUpdated)
+            } else {
+                note(String(localized: "Enter your spending limit (gear icon) to track it."))
+            }
+            if let c = monitor.claude {
+                VStack(spacing: 3 * s) {
+                    StatLine(label: String(localized: "Tokens today (this Mac)"), value: TokenFormat.compact(c.today.newTokens))
+                    StatLine(label: String(localized: "Tokens this month (this Mac)"), value: TokenFormat.compact(c.month.newTokens))
+                }
+            }
+        }
+    }
+
+    // MARK: Pieces
+
+    private func sectionTitle(_ t: String) -> some View {
+        Text(t).font(.system(size: 12 * s, weight: .semibold, design: .rounded))
+            .foregroundStyle(DS.Ink.secondary)
+    }
+
+    private func note(_ text: String, color: Color = DS.Ink.secondary) -> some View {
+        Text(text).font(.system(size: 12 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func bar(_ fraction: Double) -> some View {
+        let tint = fraction >= 0.9 ? DS.Severity.critical : fraction >= 0.75 ? DS.Severity.elevated : DS.Accent.memory
+        return GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(tint.opacity(0.16))
+                Capsule().fill(tint).frame(width: max(geo.size.width * fraction, 6 * s))
+                    .shadow(color: tint.opacity(0.45), radius: 3)
+            }
+        }
+        .frame(height: 8 * s)
+        .accessibilityHidden(true)
+    }
+
+    private func resetLine(_ date: Date, asOf: Date? = nil, timeZone: TimeZone? = nil) -> some View {
+        let days = ResetCountdown.days(until: date, from: Date())
+        var text = String(format: String(localized: "Resets in %d days (%@)"), days,
+                          date.formatted(Date.FormatStyle(timeZone: timeZone ?? .current).month(.abbreviated).day()))
+        if timeZone != nil { text += " UTC" }
+        if let asOf { text += " · " + String(format: String(localized: "updated %@"), asOf.formatted(.relative(presentation: .named))) }
+        return Text(text).font(.system(size: 11 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(DS.Ink.tertiary)
+    }
+
+    private func money(_ v: Double) -> String {
+        "$" + v.formatted(.number.precision(.fractionLength(v < 1000 ? 2 : 0)))
+    }
+}
+
+private struct AIUsageSettings: View {
+    @ObservedObject var monitor: AIUsageMonitor
+    @State private var token = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(String(localized: "GitHub Copilot")).font(.headline)
+            Text(String(localized: "Paste a GitHub token for the account that holds your Copilot seat. It is kept in your Keychain and only sent to api.github.com."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                SecureField(monitor.hasToken ? String(localized: "Token saved") : String(localized: "ghp_… or gho_…"), text: $token)
+                    .textFieldStyle(.roundedBorder)
+                Button(String(localized: "Save")) { monitor.saveToken(token); token = "" }
+                    .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty)
+                if monitor.hasToken {
+                    Button(String(localized: "Remove"), role: .destructive) { monitor.removeToken() }
+                }
+            }
+            Divider()
+            Text(String(localized: "Claude spending limit")).font(.headline)
+            Text(String(localized: "The balance lives in your Anthropic account, so type it in from your usage page. Token counts below the bar are read from this Mac's logs."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(String(localized: "Spent (USD)"))
+                    TextField("", value: $monitor.claudeSpent, format: .number.precision(.fractionLength(0...2)))
+                        .textFieldStyle(.roundedBorder).frame(width: 110)
+                }
+                GridRow {
+                    Text(String(localized: "Limit (USD)"))
+                    TextField("", value: $monitor.claudeLimit, format: .number.precision(.fractionLength(0...2)))
+                        .textFieldStyle(.roundedBorder).frame(width: 110)
+                }
+                GridRow {
+                    Text(String(localized: "Resets"))
+                    DatePicker("", selection: $monitor.claudeResets, displayedComponents: .date).labelsHidden()
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 380)
+    }
+}
