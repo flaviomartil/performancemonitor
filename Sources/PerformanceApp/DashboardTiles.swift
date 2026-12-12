@@ -751,3 +751,96 @@ private struct SpeedGauge: View {
         .accessibilityValue(String(format: "%.0f Mbps", mbps))
     }
 }
+
+// MARK: - Services
+
+/// GitHub, Azure, AWS and Google Cloud, as each reports itself on its own
+/// public status page. Polls only while this tile is on screen.
+struct ServicesTile: View {
+    @ObservedObject var monitor: ServiceStatusMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.bluetooth, title: String(localized: "Services"),
+                 icon: "cloud", height: height, trailing: {
+            Button { Task { await monitor.refresh() } } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 12 * s, weight: .semibold))
+                    .foregroundStyle(DS.Ink.secondary)
+                    .opacity(monitor.isRefreshing ? 0.4 : 1)
+            }
+            .buttonStyle(.plain)
+            .disabled(monitor.isRefreshing)
+            .accessibilityLabel(String(localized: "Check now"))
+        }) {
+            VStack(spacing: 6 * s) {
+                ForEach(ServiceStatusMonitor.providers) { provider in
+                    row(provider)
+                }
+                Spacer(minLength: 0)
+                Text(footer)
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .task { await monitor.poll() }
+    }
+
+    private var footer: String {
+        guard let t = monitor.lastChecked else { return String(localized: "Checking…") }
+        return String(format: String(localized: "Each provider's own status page · checked %@"),
+                      t.formatted(date: .omitted, time: .shortened))
+    }
+
+    private func row(_ provider: ServiceStatusMonitor.Provider) -> some View {
+        let reading = monitor.reading(for: provider)
+        return Button { openURL(provider.page) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10 * s) {
+                Circle().fill(color(reading)).frame(width: 9 * s, height: 9 * s)
+                    .shadow(color: color(reading).opacity(0.6), radius: 3)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1 * s) {
+                    Text(provider.name)
+                        .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary)
+                    Text(detail(reading))
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10 * s).padding(.vertical, 7 * s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10 * s, style: .continuous).fill(DS.Surface.raised.opacity(0.6)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(String(localized: "Opens the status page"))
+    }
+
+    private func color(_ r: ServiceStatusMonitor.Reading) -> Color {
+        switch r {
+        case .loading, .unavailable: return DS.Ink.tertiary
+        case .status(let st):
+            switch st.health {
+            case .operational: return DS.Severity.good
+            case .degraded:    return DS.Severity.elevated
+            case .outage:      return DS.Severity.critical
+            }
+        }
+    }
+
+    private func detail(_ r: ServiceStatusMonitor.Reading) -> String {
+        switch r {
+        case .loading:     return String(localized: "Checking…")
+        case .unavailable: return String(localized: "Couldn't check")
+        case .status(let st):
+            return st.health == .operational ? String(localized: "All systems operational") : st.headline
+        }
+    }
+}

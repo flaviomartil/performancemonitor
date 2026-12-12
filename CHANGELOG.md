@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased: A speed test
+## Unreleased: A speed test and cloud status
 
 **Added**
 - **A Speed Test tile on the dashboard.** It does nothing until you click **Run test**. It then measures download, upload, idle latency and responsiveness using macOS's own `networkQuality` tool (about 20 seconds, using Apple's test servers), shows the result with the time it was taken, and keeps it until you run it again or quit. While it runs, a dial follows your live download speed with the upload beside it and a progress bar underneath; **Cancel** stops it. It is on the dashboard only, not in the overview.
+- **A Services tile on the dashboard.** It shows whether GitHub, Azure, AWS and Google Cloud are reporting an outage, read from each provider's public status feed (GitHub's status API, Azure's RSS feed, AWS Health's current events, Google Cloud's incident list). It checks when the dashboard opens and every five minutes while it is open, and the refresh button checks at once. A feed that cannot be read shows "Couldn't check", never a green dot. AWS and Google Cloud list incidents worldwide, so a row can be amber or red for a region you do not use.
 
 ## v1.6.0: The dashboard *(2026-12-12)*
 

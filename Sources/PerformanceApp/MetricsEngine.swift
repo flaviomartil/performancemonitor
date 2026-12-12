@@ -191,6 +191,10 @@ final class MetricsEngine: ObservableObject {
     /// result survives the dashboard window being closed and reopened.
     let speedTest = SpeedTestRunner()
 
+    /// Cloud providers' status for the dashboard's Services tile; it only polls
+    /// while that tile is on screen.
+    let serviceStatus = ServiceStatusMonitor()
+
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
         case memory     = "Memory"
