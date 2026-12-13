@@ -189,6 +189,21 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(Array(hiddenPanels).map(\.rawValue), forKey: Pref.hiddenPanels) }
     }
 
+    /// The dashboard-only tiles (Speed Test, Services, AI Usage, Ollama): which
+    /// show and in what order. Kept apart from `panelOrder` on purpose: these are
+    /// not `MetricsEngine.Panel`s, so they never reach the popover.
+    @Published var dashboardTileOrder: [DashboardTile] = DashboardTile.allCases {
+        didSet { UserDefaults.standard.set(dashboardTileOrder.map(\.rawValue), forKey: Pref.dashboardTileOrder) }
+    }
+
+    @Published var hiddenDashboardTiles: Set<DashboardTile> = [] {
+        didSet { UserDefaults.standard.set(hiddenDashboardTiles.map(\.rawValue), forKey: Pref.hiddenDashboardTiles) }
+    }
+
+    var visibleDashboardTiles: [DashboardTile] {
+        DashboardTileLayout.visible(order: dashboardTileOrder, hidden: hiddenDashboardTiles)
+    }
+
     // MARK: - Menu bar config helpers
 
     func isEnabled(_ metric: MenuBarMetric) -> Bool { menuBarConfig[metric]?.enabled ?? false }
@@ -252,6 +267,8 @@ final class SettingsStore: ObservableObject {
         static let menuBarStyle             = "menuBarStyle"
         static let panelOrder               = "panelOrder"
         static let hiddenPanels             = "hiddenPanels"
+        static let dashboardTileOrder       = "dashboard.tileOrder"
+        static let hiddenDashboardTiles     = "dashboard.hiddenTiles"
         static let pingServer               = "pingServer"
     }
 
@@ -320,6 +337,12 @@ final class SettingsStore: ObservableObject {
         }
         if let raw = ud.stringArray(forKey: Pref.hiddenPanels) {
             hiddenPanels = Set(raw.compactMap { MetricsEngine.Panel(rawValue: $0) })
+        }
+        if let raw = ud.stringArray(forKey: Pref.dashboardTileOrder) {
+            dashboardTileOrder = DashboardTileLayout.order(fromStored: raw)
+        }
+        if let raw = ud.stringArray(forKey: Pref.hiddenDashboardTiles) {
+            hiddenDashboardTiles = DashboardTileLayout.hidden(fromStored: raw)
         }
         for metric in MenuBarMetric.allCases {
             let key = metric.rawValue.lowercased()
