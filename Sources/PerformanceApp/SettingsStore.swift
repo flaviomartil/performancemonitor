@@ -189,10 +189,33 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(Array(hiddenPanels).map(\.rawValue), forKey: Pref.hiddenPanels) }
     }
 
+    /// The dashboard-only tiles (Speed Test, Services, AI Usage, Ollama): which
+    /// show and in what order. Kept apart from `panelOrder` on purpose: these are
+    /// not `MetricsEngine.Panel`s, so they never reach the popover.
+    @Published var dashboardTileOrder: [DashboardTile] = DashboardTile.allCases {
+        didSet { UserDefaults.standard.set(dashboardTileOrder.map(\.rawValue), forKey: Pref.dashboardTileOrder) }
+    }
+
+    @Published var hiddenDashboardTiles: Set<DashboardTile> = [] {
+        didSet { UserDefaults.standard.set(hiddenDashboardTiles.map(\.rawValue), forKey: Pref.hiddenDashboardTiles) }
+    }
+
+    var visibleDashboardTiles: [DashboardTile] {
+        DashboardTileLayout.visible(order: dashboardTileOrder, hidden: hiddenDashboardTiles)
+    }
+
     // MARK: - Menu bar config helpers
 
     func isEnabled(_ metric: MenuBarMetric) -> Bool { menuBarConfig[metric]?.enabled ?? false }
-    func styleFor(_ metric: MenuBarMetric) -> MenuBarStyle { menuBarConfig[metric]?.style ?? .sparkline }
+    /// Copilot has no history to draw, so it is always text.
+    func styleFor(_ metric: MenuBarMetric) -> MenuBarStyle {
+        metric == .copilot ? .text : (menuBarConfig[metric]?.style ?? .sparkline)
+    }
+
+    /// What the Copilot menu bar item shows: percent used, or credits left.
+    @Published var copilotMenuBarMode: CopilotMenuBarMode = .percentUsed {
+        didSet { UserDefaults.standard.set(copilotMenuBarMode.rawValue, forKey: "menuBarCopilotMode") }
+    }
 
     func setEnabled(_ enabled: Bool, for metric: MenuBarMetric) {
         menuBarConfig[metric, default: MenuBarConfig(enabled: false, style: .sparkline)].enabled = enabled
@@ -252,6 +275,8 @@ final class SettingsStore: ObservableObject {
         static let menuBarStyle             = "menuBarStyle"
         static let panelOrder               = "panelOrder"
         static let hiddenPanels             = "hiddenPanels"
+        static let dashboardTileOrder       = "dashboard.tileOrder"
+        static let hiddenDashboardTiles     = "dashboard.hiddenTiles"
         static let pingServer               = "pingServer"
     }
 
@@ -320,6 +345,15 @@ final class SettingsStore: ObservableObject {
         }
         if let raw = ud.stringArray(forKey: Pref.hiddenPanels) {
             hiddenPanels = Set(raw.compactMap { MetricsEngine.Panel(rawValue: $0) })
+        }
+        if let raw = ud.stringArray(forKey: Pref.dashboardTileOrder) {
+            dashboardTileOrder = DashboardTileLayout.order(fromStored: raw)
+        }
+        if let raw = ud.stringArray(forKey: Pref.hiddenDashboardTiles) {
+            hiddenDashboardTiles = DashboardTileLayout.hidden(fromStored: raw)
+        }
+        if let raw = ud.string(forKey: "menuBarCopilotMode"), let mode = CopilotMenuBarMode(rawValue: raw) {
+            copilotMenuBarMode = mode
         }
         for metric in MenuBarMetric.allCases {
             let key = metric.rawValue.lowercased()

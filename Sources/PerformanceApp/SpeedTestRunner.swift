@@ -14,6 +14,25 @@ final class SpeedTestRunner: ObservableObject {
     }
 
     @Published private(set) var state: State = .idle
+    /// The last few results, kept between launches. Only ever added to by a test
+    /// the user ran; nothing here schedules one.
+    @Published private(set) var history: SpeedTestHistory
+
+    private static let historyKey = "speedtest.history"
+
+    init() {
+        history = UserDefaults.standard.data(forKey: Self.historyKey).map(SpeedTestHistory.decode) ?? SpeedTestHistory()
+    }
+
+    func clearHistory() {
+        history.clear()
+        UserDefaults.standard.removeObject(forKey: Self.historyKey)
+    }
+
+    private func remember(_ result: SpeedTestResult, at date: Date) {
+        history.add(result, at: date)
+        UserDefaults.standard.set(history.encoded(), forKey: Self.historyKey)
+    }
 
     /// Longest a run may take. The tool normally finishes sooner.
     fileprivate static let maximumSeconds = 25
@@ -66,7 +85,9 @@ final class SpeedTestRunner: ObservableObject {
         if cancelled {
             state = .idle
         } else if let result = SpeedTestParser.parse(data) {
-            state = .finished(result, Date())
+            let now = Date()
+            remember(result, at: now)
+            state = .finished(result, now)
         } else {
             state = .failed(status == 0
                 ? String(localized: "The test finished without a result.")

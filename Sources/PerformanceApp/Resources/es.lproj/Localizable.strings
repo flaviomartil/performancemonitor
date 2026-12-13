@@ -515,3 +515,117 @@
 "Set by the theme" = "Definido por el tema";
 "Dashboard" = "Panel de control";
 "Keep on top" = "Mantener encima";
+
+/* MARK: - Dashboard tiles: Speed Test, Services, AI Usage, Ollama, and their alerts */
+"%.0f%% GPU" = "%.0f%% GPU";
+"%@ credits left" = "Quedan %@ créditos";
+"%@ credits left, resets %@" = "Quedan %@ créditos, se restablecen el %@";
+"%@ is back to normal" = "%@ vuelve a la normalidad";
+"%@ left" = "%@ restantes";
+"%@ reports a problem" = "%@ informa de un problema";
+"%@ reports an outage" = "%@ informa de una interrupción";
+"Add a GitHub token (gear icon) to see your credits." = "Añade un token de GitHub (icono de engranaje) para ver tus créditos.";
+"AI Usage" = "Uso de IA";
+"AI usage settings" = "Ajustes del uso de IA";
+"All systems operational" = "Todos los sistemas operativos";
+"Check now" = "Comprobar ahora";
+"Checking…" = "Comprobando…";
+"Claude spending limit" = "Límite de gasto de Claude";
+"Cloud service outages" = "Interrupciones de servicios en la nube";
+"Copilot credits at %d%%" = "Créditos de Copilot al %d%%";
+"Copilot credits running low" = "Se agotan los créditos de Copilot";
+"Copy path" = "Copiar ruta";
+"Couldn't check" = "No se pudo comprobar";
+"Dashboard tile alerts" = "Alertas de los recuadros del panel";
+"Dashboard-only tiles" = "Solo en el panel";
+"Days until reset: %d (%@)" = "Días hasta el restablecimiento: %d (%@)";
+"Each provider's own status page · checked %@" = "Página de estado de cada proveedor · comprobado %@";
+"Enter your spending limit (gear icon) to track it." = "Introduce tu límite de gasto (icono de engranaje) para seguirlo.";
+"ghp_… or gho_…" = "ghp_… or gho_…";
+"GitHub Copilot" = "GitHub Copilot";
+"GitHub rejected the token. Paste a new one." = "GitHub rechazó el token. Pega uno nuevo.";
+"Hide" = "Ocultar";
+"High" = "Alta";
+"Host" = "Host";
+"Idle latency" = "Latencia en reposo";
+"Incidents (%d): %@" = "Incidencias (%d): %@";
+"Interface" = "Interfaz";
+"Limit (USD)" = "Límite (USD)";
+"Live download speed" = "Velocidad de descarga en vivo";
+"Loaded now" = "Cargados ahora";
+"Low" = "Baja";
+"Mbps" = "Mbps";
+"Measures download, upload and responsiveness. It uses your connection for about 20 seconds." = "Mide la descarga, la subida y la capacidad de respuesta. Usa tu conexión durante unos 20 segundos.";
+"Medium" = "Media";
+"Models installed: %d · %@" = "Modelos instalados: %d · %@";
+"No answer from %@" = "Sin respuesta de %@";
+"No model is loaded. One loads when a request arrives." = "No hay ningún modelo cargado. Se carga uno cuando llega una solicitud.";
+"Not running" = "No se está ejecutando";
+"Nothing answered at %@. Start Ollama and this updates within seconds." = "Nada responde en %@. Inicia Ollama y esto se actualizará en unos segundos.";
+"Notifies once per month when the share of your Copilot credits used reaches this. Needs the GitHub token from the AI Usage tile. Keeps checking in the background, every 10 minutes, even with the dashboard closed." = "Avisa una vez al mes cuando el porcentaje usado de tus créditos de Copilot llega a este valor. Necesita el token de GitHub del recuadro Uso de IA. Sigue comprobando en segundo plano cada 10 minutos, incluso con el panel cerrado.";
+"Notifies when a local Ollama server that was running stops answering. Keeps checking in the background, every 30 seconds, even with the dashboard closed." = "Avisa cuando un servidor local de Ollama que estaba en marcha deja de responder. Sigue comprobando en segundo plano cada 30 segundos, incluso con el panel cerrado.";
+"Notifies when GitHub, Azure, AWS or Google Cloud reports a problem or an outage. Keeps checking in the background, every 5 minutes, even with the dashboard closed." = "Avisa cuando GitHub, Azure, AWS o Google Cloud informan de un problema o una interrupción. Sigue comprobando en segundo plano cada 5 minutos, incluso con el panel cerrado.";
+"Notify at" = "Avisar al llegar a";
+"Ollama" = "Ollama";
+"Ollama settings" = "Ajustes de Ollama";
+"Ollama stopped responding" = "Ollama dejó de responder";
+"Ollama stops running" = "Ollama deja de ejecutarse";
+"Opens the status page" = "Abre la página de estado";
+"Paste a GitHub token for the account that holds your Copilot seat. It is kept in your Keychain and only sent to api.github.com." = "Pega un token de GitHub de la cuenta que tiene tu puesto de Copilot. Se guarda en tu llavero y solo se envía a api.github.com.";
+"Port" = "Puerto";
+"Remove" = "Quitar";
+"Resets" = "Se restablece";
+"Responsiveness" = "Capacidad de respuesta";
+"Run again" = "Ejecutar de nuevo";
+"Run test" = "Ejecutar prueba";
+"Running" = "En ejecución";
+"Save" = "Guardar";
+"Services" = "Servicios";
+"Show" = "Mostrar";
+"Speed Test" = "Test de velocidad";
+"Spent (USD)" = "Gastado (USD)";
+"stays loaded" = "permanece cargado";
+"Tested" = "Probado";
+"Testing…" = "Probando…";
+"The balance lives in your Anthropic account, so type it in from your usage page. Token counts below the bar are read from this Mac's logs." = "El saldo está en tu cuenta de Anthropic, así que escríbelo desde tu página de uso. Los recuentos de tokens bajo la barra se leen de los registros de este Mac.";
+"The test could not run. Check your connection and try again." = "No se pudo ejecutar la prueba. Comprueba tu conexión e inténtalo de nuevo.";
+"The test finished without a result." = "La prueba terminó sin resultado.";
+"These appear after your panels, on the dashboard only. A hidden tile does not run or ask the network for anything." = "Aparecen después de tus paneles, solo en el panel de control. Un recuadro oculto no se ejecuta ni consulta nada a la red.";
+"This account has no Copilot credit allowance." = "Esta cuenta no tiene asignación de créditos de Copilot.";
+"Token saved" = "Token guardado";
+"Tokens this month (this Mac)" = "Tokens este mes (este Mac)";
+"Tokens today (this Mac)" = "Tokens hoy (este Mac)";
+"Try again" = "Reintentar";
+"unloading" = "descargándose";
+"unloads in %d min" = "se descarga en %d min";
+"unloads in under a minute" = "se descarga en menos de un minuto";
+"updated %@" = "actualizado %@";
+"Where to look for Ollama. The default is its own local address. The app only reads from it." = "Dónde buscar Ollama. Por defecto es su propia dirección local. La app solo lee de ella.";
+
+/* MARK: - Speed test history */
+"Clear history" = "Borrar historial";
+"Download, last %d runs" = "Descarga, últimas %d pruebas";
+"Download speed over recent runs" = "Velocidad de descarga de las últimas pruebas";
+"Last runs" = "Últimas pruebas";
+
+/* MARK: - Copilot menu bar item */
+"Add a GitHub token in the dashboard's AI Usage tile" = "Añade un token de GitHub en el recuadro Uso de IA del panel";
+"% used" = "% usado";
+"Left" = "Restan";
+"GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot es el único icono que usa la red: mientras está activado, la app consulta tus créditos a GitHub cada 15 minutos, incluso con el panel cerrado.";
+
+/* MARK: - Docker tile */
+"Docker not found" = "No se encontró Docker";
+"No Docker socket was found. Start Docker Desktop, Colima or OrbStack and this updates within seconds." = "No se encontró ningún socket de Docker. Inicia Docker Desktop, Colima u OrbStack y esto se actualizará en unos segundos.";
+"A Docker socket exists at %@ but the engine did not answer." = "Existe un socket de Docker en %@, pero el motor no respondió.";
+"Containers: %d" = "Contenedores: %d";
+"No containers are running." = "No hay contenedores en ejecución.";
+"+%d more" = "+%d más";
+"Docker settings" = "Ajustes de Docker";
+"Socket path" = "Ruta del socket";
+"Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it." = "Dónde buscar el motor de Docker. Déjalo vacío para probar los lugares habituales (Docker Desktop, Colima, OrbStack). La app solo lee de él.";
+"Docker" = "Docker";
+
+/* MARK: - Dashboard polish */
+"%d rpm" = "%d rpm";
+"Core %d: %.0f%%" = "Núcleo %d: %.0f%%";

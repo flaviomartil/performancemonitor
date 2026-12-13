@@ -1,17 +1,15 @@
 import Foundation
 
-public enum PublicIPStatus: Equatable {
+/// What the public-IP row should say. Without this, a lookup switched off in
+/// Settings read "Looking up…" forever.
+public enum PublicIPDisplay: Equatable, Sendable {
     case off
-    case loading
-    case value(String)
-}
+    case lookingUp
+    case address(String)
 
-public enum PublicIPDisplay {
-    public static func status(enabled: Bool, ip: String?) -> PublicIPStatus {
-        guard enabled else { return .off }
-        if let ip, !ip.isEmpty {
-            return .value(ip)
-        }
-        return .loading
+    public static func state(lookupEnabled: Bool, address: String?) -> PublicIPDisplay {
+        guard lookupEnabled else { return .off }
+        guard let address, !address.isEmpty else { return .lookingUp }
+        return .address(address)
     }
 }

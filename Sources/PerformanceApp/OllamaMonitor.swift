@@ -20,6 +20,9 @@ final class OllamaMonitor: ObservableObject {
     private enum Keys { static let host = "ollama.host", port = "ollama.port" }
     private let defaults = UserDefaults.standard
     private static let interval: Duration = .seconds(5)
+    private static let backgroundInterval: Duration = .seconds(30)
+    private var background: Task<Void, Never>?
+    private var visiblePollers = 0
 
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -38,10 +41,30 @@ final class OllamaMonitor: ObservableObject {
     var address: String { "\(host):\(port)" }
 
     func poll() async {
+        visiblePollers += 1
+        defer { visiblePollers -= 1 }
         while !Task.isCancelled {
             await refresh()
             try? await Task.sleep(for: Self.interval)
         }
+    }
+
+    /// Keeps checking without the tile, for the "Ollama stopped" alert, at a
+    /// slower pace than the tile. The tile's own `poll()` takes over while it is
+    /// on screen, so the two never double up.
+    func startBackgroundPolling() {
+        guard background == nil else { return }
+        background = Task {
+            while !Task.isCancelled {
+                if visiblePollers == 0 { await refresh() }
+                try? await Task.sleep(for: Self.backgroundInterval)
+            }
+        }
+    }
+
+    func stopBackgroundPolling() {
+        background?.cancel()
+        background = nil
     }
 
     func refresh() async {

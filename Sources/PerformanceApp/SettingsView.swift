@@ -342,6 +342,11 @@ private struct MenuBarTab: View {
             .coordinateSpace(name: "menuBarList")
             .frame(maxWidth: .infinity)
             .frame(height: rowH * CGFloat(settings.menuBarOrder.count))
+
+            Text(String(localized: "GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed."))
+                .font(.caption)
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .transaction { $0.animation = nil }
@@ -416,6 +421,10 @@ private struct MenuBarMetricRow: View {
                 set: { settings.setStyle($0, for: metric) })
     }
 
+    /// Copilot can only be shown once the dashboard's AI Usage tile has a token.
+    @State private var hasCopilotToken = false
+    private var needsToken: Bool { metric == .copilot && !hasCopilotToken }
+
     var body: some View {
         HStack(spacing: 8) {
             ZStack {
@@ -430,7 +439,20 @@ private struct MenuBarMetricRow: View {
             .transaction { $0.animation = nil }
             Text(metric.displayName).font(.callout)
             Spacer()
+            if needsToken {
+                Text(String(localized: "Add a GitHub token in the dashboard's AI Usage tile"))
+                    .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                    .multilineTextAlignment(.trailing).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if enabled.wrappedValue {
+                if metric == .copilot {
+                    Picker("", selection: $settings.copilotMenuBarMode) {
+                        Text(String(localized: "% used")).tag(CopilotMenuBarMode.percentUsed)
+                        Text(String(localized: "Left")).tag(CopilotMenuBarMode.creditsLeft)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 110)
+                }
                 // Disk: IO vs Space toggle
                 if metric == .disk {
                     Picker("", selection: $settings.diskDisplayMode) {
@@ -457,8 +479,8 @@ private struct MenuBarMetricRow: View {
                     }
                 }
 
-                // Style picker — hidden for disk+space (always text)
-                if !(metric == .disk && settings.diskDisplayMode == .space) {
+                // Style picker — hidden for disk+space and Copilot (always text)
+                if !(metric == .disk && settings.diskDisplayMode == .space) && metric != .copilot {
                     Picker("", selection: style) {
                         Text(String(localized: "Text")).tag(MenuBarStyle.text)
                         Text(String(localized: "Graph")).tag(MenuBarStyle.sparkline)
@@ -466,7 +488,10 @@ private struct MenuBarMetricRow: View {
                     .labelsHidden().pickerStyle(.segmented).frame(width: 100)
                 }
             }
-            Toggle("", isOn: enabled).labelsHidden()
+            Toggle("", isOn: enabled).labelsHidden().disabled(needsToken)
+        }
+        .onAppear {
+            if metric == .copilot { hasCopilotToken = KeychainStore(account: AIUsageMonitor.tokenAccount).read() != nil }
         }
     }
 }
@@ -960,6 +985,38 @@ private struct AlertsTab: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    SettingsSection(icon: "cloud.bolt.fill", title: String(localized: "Dashboard tile alerts"), color: DS.Accent.gpu) {
+                        SettingsRow(label: String(localized: "Cloud service outages")) {
+                            Toggle("", isOn: $alerts.serviceOutageAlerts).labelsHidden()
+                        }
+                        Text(String(localized: "Notifies when GitHub, Azure, AWS or Google Cloud reports a problem or an outage. Keeps checking in the background, every 5 minutes, even with the dashboard closed."))
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsDivider()
+                        SettingsRow(label: String(localized: "Copilot credits running low")) {
+                            Toggle("", isOn: $alerts.copilotCreditAlerts).labelsHidden()
+                        }
+                        if alerts.copilotCreditAlerts {
+                            SettingsRow(label: String(localized: "Notify at")) {
+                                Picker("", selection: $alerts.copilotAlertThresholdPercent) {
+                                    ForEach([50, 70, 80, 90, 95, 100], id: \.self) { Text("\($0)%").tag($0) }
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.menu)
+                                .frame(maxWidth: 100)
+                            }
+                        }
+                        Text(String(localized: "Notifies once per month when the share of your Copilot credits used reaches this. Needs the GitHub token from the AI Usage tile. Keeps checking in the background, every 10 minutes, even with the dashboard closed."))
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsDivider()
+                        SettingsRow(label: String(localized: "Ollama stops running")) {
+                            Toggle("", isOn: $alerts.ollamaStoppedAlerts).labelsHidden()
+                        }
+                        Text(String(localized: "Notifies when a local Ollama server that was running stops answering. Keeps checking in the background, every 30 seconds, even with the dashboard closed."))
+                            .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .padding(16)
@@ -986,9 +1043,85 @@ private struct PanelsTab: View {
                 panelOrder: $settings.panelOrder,
                 hiddenPanels: $settings.hiddenPanels
             )
+
+            Text(String(localized: "Dashboard-only tiles"))
+                .font(.caption.weight(.semibold)).foregroundStyle(DS.Ink.secondary)
+                .padding(.horizontal, 2).padding(.top, 8)
+            Text(String(localized: "These appear after your panels, on the dashboard only. A hidden tile does not run or ask the network for anything."))
+                .font(.caption).foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 2)
+
+            DashboardTileList(order: $settings.dashboardTileOrder, hidden: $settings.hiddenDashboardTiles)
         }
         .padding(16)
         .transaction { $0.animation = nil }
+    }
+}
+
+/// The dashboard-only tiles as two-per-row cards, in the same style as the
+/// panel grid above: drag to reorder, the eye shows or hides.
+private struct DashboardTileList: View {
+    @Binding var order:  [DashboardTile]
+    @Binding var hidden: Set<DashboardTile>
+
+    var body: some View {
+        let columns = [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+        LazyVGrid(columns: columns, spacing: 6) {
+            ForEach(order) { tile in card(tile) }
+        }
+    }
+
+    private func card(_ tile: DashboardTile) -> some View {
+        let isHidden = hidden.contains(tile)
+        return ZStack(alignment: .topTrailing) {
+            VStack(spacing: 5) {
+                Image(systemName: tile.icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isHidden ? .secondary : tile.color)
+                    .symbolEffectsRemoved()
+                Text(tile.title)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(isHidden ? .tertiary : .secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 58)
+            .background(RoundedRectangle(cornerRadius: 10)
+                .fill(isHidden ? DS.Ink.primary.opacity(0.04) : tile.color.opacity(0.1)))
+            .overlay(RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(tile.color.opacity(isHidden ? 0.1 : 0.3), lineWidth: 1))
+            .opacity(isHidden ? 0.45 : 1)
+
+            Button {
+                if isHidden { hidden.remove(tile) } else { hidden.insert(tile) }
+            } label: {
+                Image(systemName: isHidden ? "eye.slash" : "eye")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(DS.Ink.secondary)
+                    .padding(4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isHidden ? String(localized: "Show") : String(localized: "Hide"))
+        }
+        .draggable(tile)
+        .dropDestination(for: DashboardTile.self) { dropped, _ in
+            guard let source = dropped.first, source != tile,
+                  let from = order.firstIndex(of: source),
+                  let to = order.firstIndex(of: tile) else { return false }
+            var next = order
+            next.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { order = next }
+            return true
+        }
+        .accessibilityAction(named: Text(String(localized: "Move Earlier"))) {
+            guard let idx = order.firstIndex(of: tile) else { return }
+            var next = order; next.moveUp(at: idx); order = next
+        }
+        .accessibilityAction(named: Text(String(localized: "Move Later"))) {
+            guard let idx = order.firstIndex(of: tile) else { return }
+            var next = order; next.moveDown(at: idx); order = next
+        }
     }
 }
 

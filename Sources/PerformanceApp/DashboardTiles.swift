@@ -32,6 +32,7 @@ private struct DashTile<Trailing: View, Content: View>: View {
                         .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Ink.secondary)
                         .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
                     trailing()
                 }
@@ -41,6 +42,10 @@ private struct DashTile<Trailing: View, Content: View>: View {
             // tile below.
             .clipped()
         }
+        // A named group, so VoiceOver can say which tile it is in. (Tiles that
+        // are a single button are combined by the dashboard instead.)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title ?? panel?.title ?? "")
     }
 }
 
@@ -68,6 +73,7 @@ private struct StatLine: View {
         }
         .font(.system(size: 12 * s, weight: .medium, design: .rounded))
         .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -93,6 +99,7 @@ private struct ProcessRows: View {
                         .monospacedDigit().foregroundStyle(color)
                 }
                 .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .accessibilityElement(children: .combine)
             }
             if processes.isEmpty {
                 Text(String(localized: "Measuring…"))
@@ -115,14 +122,16 @@ private struct CoreBars: View {
             GeometryReader { geo in
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach(values.indices, id: \.self) { i in
-                        let value = min(max(values[i], 0), 100)
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
-                            .frame(height: max(3, geo.size.height * CGFloat(value / 100)))
-                            .frame(maxWidth: .infinity)
-                            .help(String(format: String(localized: "Core %ld: %.0f%%"), i + 1, value))
-                            .accessibilityLabel(String(format: String(localized: "Core %ld"), i + 1))
-                            .accessibilityValue(String(format: "%.0f%%", value))
+                        // A full-height column, so the whole strip answers a hover,
+                        // not just the few pixels of a quiet core's bar.
+                        ZStack(alignment: .bottom) {
+                            Color.clear
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
+                                .frame(height: max(3, geo.size.height * CGFloat(min(max(values[i], 0), 100) / 100)))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .help(String(format: String(localized: "Core %d: %.0f%%"), i + 1, values[i]))
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -141,8 +150,10 @@ private struct CoreBars: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Per-core"))
+        .accessibilityValue(values.enumerated().map { String(format: String(localized: "Core %d: %.0f%%"), $0.offset + 1, $0.element) }
+            .joined(separator: ", "))
     }
 }
 
@@ -302,7 +313,8 @@ struct DiskTile: View {
 
     private func speed(_ label: String, _ kbps: Double, _ color: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
-            Text(label).font(.system(size: 14 * s, weight: .bold, design: .rounded)).foregroundStyle(color)
+            Text(label).font(.system(size: 12 * s, weight: .bold, design: .rounded)).foregroundStyle(color)
+                .lineLimit(1)
             Text(formatSpeed(kbps))
                 .font(.system(size: 26 * s, weight: .semibold, design: .rounded))
                 .monospacedDigit().foregroundStyle(DS.Ink.primary)
@@ -317,6 +329,15 @@ struct DiskTile: View {
 struct NetworkTile: View {
     @ObservedObject var engine: MetricsEngine
     let height: CGFloat
+
+    /// "Off" when the lookup is switched off in Settings, rather than "Looking up…" forever.
+    private var publicIPText: String {
+        switch PublicIPDisplay.state(lookupEnabled: engine.settings.publicIPEnabled, address: engine.publicIP) {
+        case .off:             return String(localized: "Off")
+        case .lookingUp:       return String(localized: "Looking up…")
+        case .address(let ip): return ip
+        }
+    }
     @Environment(\.dashScale) private var s
 
     private var primaryAddress: String {
@@ -353,8 +374,7 @@ struct NetworkTile: View {
             HStack(alignment: .top, spacing: 16 * s) {
                 VStack(spacing: 4 * s) {
                     StatLine(label: String(localized: "Local IP"), value: primaryAddress)
-                    StatLine(label: String(localized: "Public IP"),
-                             value: publicIPValue)
+                    StatLine(label: String(localized: "Public IP"), value: publicIPText)
                     if let ms = engine.pingLatencyMs {
                         StatLine(label: String(localized: "Connectivity Check"),
                                  value: String(format: "%.0f ms", ms),
@@ -369,17 +389,6 @@ struct NetworkTile: View {
     }
 
     private var sharedMax: Double { absoluteMax(engine.downloadHistory, engine.uploadHistory) }
-
-    private var publicIPValue: String {
-        switch PublicIPDisplay.status(enabled: engine.settings.publicIPEnabled, ip: engine.publicIP) {
-        case .off:
-            return String(localized: "Off")
-        case .loading:
-            return String(localized: "Looking up…")
-        case .value(let ip):
-            return ip
-        }
-    }
 
     private func rate(_ icon: String, _ kbps: Double, _ color: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
@@ -437,25 +446,18 @@ struct ThermalTile: View {
     let height: CGFloat
     @Environment(\.dashScale) private var s
 
-    private struct Reading: Identifiable {
-        let label: String
-        let celsius: Double
-        let category: String
-        var id: String { label }
-    }
-
-    private var readings: [Reading] {
-        var out: [Reading] = []
-        if let t = engine.cpuTemperatureC { out.append(Reading(label: String(localized: "CPU"), celsius: t, category: "CPU")) }
-        if let t = engine.gpuTemperatureC { out.append(Reading(label: String(localized: "GPU"), celsius: t, category: "GPU")) }
-        if let t = engine.batteryTemperatureC { out.append(Reading(label: String(localized: "Battery"), celsius: t, category: "Battery")) }
+    /// Name, reading, and the sensor category whose scale judges it: a battery
+    /// is warm at a temperature that is ordinary for a CPU.
+    private var readings: [(name: String, celsius: Double, category: String)] {
+        var out: [(name: String, celsius: Double, category: String)] = []
+        if let t = engine.cpuTemperatureC { out.append((String(localized: "CPU"), t, "CPU")) }
+        if let t = engine.gpuTemperatureC { out.append((String(localized: "GPU"), t, "GPU")) }
+        if let t = engine.batteryTemperatureC { out.append((String(localized: "Battery"), t, "Battery")) }
         return out
     }
 
-    private var hottest: Reading? { readings.max(by: { $0.celsius < $1.celsius }) }
-
-    private func color(for reading: Reading) -> Color {
-        MetricTheme.sensorTempColor(reading.celsius, category: reading.category)
+    private var hottest: (celsius: Double, category: String)? {
+        readings.max { $0.celsius < $1.celsius }.map { ($0.celsius, $0.category) }
     }
 
     var body: some View {
@@ -468,11 +470,13 @@ struct ThermalTile: View {
             }
         }) {
             if let top = hottest {
-                HeroValue(percent(top.celsius), unit: "°C", color: color(for: top), size: 46 * s)
+                HeroValue(percent(top.celsius), unit: "°C",
+                          color: MetricTheme.sensorTempColor(top.celsius, category: top.category), size: 46 * s)
             }
             VStack(spacing: 6 * s) {
-                ForEach(readings) { reading in
-                    StatLine(label: reading.label, value: String(format: "%.0f°C", reading.celsius), color: color(for: reading))
+                ForEach(readings, id: \.name) { reading in
+                    StatLine(label: reading.name, value: String(format: "%.0f°C", reading.celsius),
+                             color: MetricTheme.sensorTempColor(reading.celsius, category: reading.category))
                 }
                 if height >= 305 * s {
                     ForEach(engine.extendedTemperatures.sorted { $0.celsius > $1.celsius }.prefix(3)) { r in
@@ -492,7 +496,7 @@ struct ThermalTile: View {
             }
             if height >= 345 * s {
                 ForEach(engine.fans) { fan in
-                    StatLine(label: fan.label, value: String(format: String(localized: "%ld rpm"), fan.actual))
+                    StatLine(label: fan.label, value: String(format: String(localized: "%d rpm"), fan.actual))
                 }
             }
         }
@@ -612,11 +616,26 @@ struct SpeedTestTile: View {
 
     var body: some View {
         DashTile(panel: nil, color: color, title: String(localized: "Speed Test"),
-                 icon: "speedometer", height: height) {
+                 icon: "speedometer", height: height, trailing: {
+            if !runner.history.entries.isEmpty, !runner.isRunning {
+                Button { runner.clearHistory() } label: {
+                    Image(systemName: "trash").font(.system(size: 12 * s, weight: .semibold))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Clear history"))
+                .accessibilityLabel(String(localized: "Clear history"))
+            }
+        }) {
             switch runner.state {
             case .idle:
-                prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
-                       button: String(localized: "Run test"))
+                if let last = runner.history.entries.first {
+                    // After a relaunch: the last run, from the stored history.
+                    finished(last.result, last.date)
+                } else {
+                    prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
+                           button: String(localized: "Run test"))
+                }
             case .running(let since):
                 running(since: since)
             case .finished(let result, let date):
@@ -682,7 +701,10 @@ struct SpeedTestTile: View {
                 .foregroundStyle(DS.Ink.primary).monospacedDigit().lineLimit(1)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        // "Download, 63 Mbps" rather than the arrow symbol's own name.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(icon == "arrow.down" ? String(localized: "Download") : String(localized: "Upload"))
+        .accessibilityValue(SpeedTestResult.formatMbps(mbps * 1_000_000))
     }
 
     private func finished(_ r: SpeedTestResult, _ date: Date) -> some View {
@@ -697,11 +719,60 @@ struct SpeedTestTile: View {
                          color: ratingColor(r.rating))
                 StatLine(label: String(localized: "Idle latency"), value: String(format: "%.0f ms", r.baseLatencyMs))
                 if let name = r.interface { StatLine(label: String(localized: "Interface"), value: name) }
-                StatLine(label: String(localized: "Tested"),
-                         value: date.formatted(date: .omitted, time: .shortened))
+                StatLine(label: String(localized: "Tested"), value: testedText(date))
             }
+            history
             Spacer(minLength: 0)
             runButton(String(localized: "Run again"))
+        }
+    }
+
+    /// Today's runs show the time; older ones, from a previous day, add the date.
+    private func testedText(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    /// Download over the stored runs, and when the tile is tall enough the last
+    /// three. A short tile gets only the chart.
+    @ViewBuilder private var history: some View {
+        let series = runner.history.downloadSeriesMbps()
+        if series.count >= 2 {
+            VStack(alignment: .leading, spacing: 4 * s) {
+                Text(String(format: String(localized: "Download, last %d runs"), series.count))
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+                GlowSparkline(values: series, color: MetricTheme.networkDown,
+                              accessibilityDescription: String(localized: "Download speed over recent runs"),
+                              valueFormatter: { SpeedTestResult.formatMbps($0 * 1_000_000) })
+                    .frame(height: 38 * s)
+            }
+            if height >= 330 * s {
+                VStack(alignment: .leading, spacing: 3 * s) {
+                    Text(String(localized: "Last runs"))
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                    ForEach(Array(runner.history.recent(3).enumerated()), id: \.offset) { _, entry in
+                        HStack {
+                            Text(Calendar.current.isDateInToday(entry.date)
+                                 ? entry.date.formatted(date: .omitted, time: .shortened)
+                                 : entry.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                                .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+                            Spacer()
+                            Text("↓ \(SpeedTestResult.formatMbps(entry.result.downloadBitsPerSecond))")
+                            Text("↑ \(SpeedTestResult.formatMbps(entry.result.uploadBitsPerSecond))")
+                        }
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(testedText(entry.date))
+                        .accessibilityValue(String(format: "%@ %@, %@ %@",
+                                                   String(localized: "Download"), SpeedTestResult.formatMbps(entry.result.downloadBitsPerSecond),
+                                                   String(localized: "Upload"), SpeedTestResult.formatMbps(entry.result.uploadBitsPerSecond)))
+                    }
+                }
+            }
         }
     }
 
@@ -713,6 +784,9 @@ struct SpeedTestTile: View {
                 .foregroundStyle(DS.Ink.primary)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(icon == "arrow.down" ? String(localized: "Download") : String(localized: "Upload"))
+        .accessibilityValue(SpeedTestResult.formatMbps(bps))
     }
 
     private func runButton(_ title: String) -> some View {
@@ -885,7 +959,7 @@ struct ServicesTile: View {
         case .loading:     return String(localized: "Checking…")
         case .unavailable: return String(localized: "Couldn't check")
         case .status(let st):
-            return st.health == .operational ? String(localized: "All systems operational") : st.headline
+            return st.health == .operational ? String(localized: "All systems operational") : st.summary
         }
     }
 }
@@ -1014,7 +1088,7 @@ struct AIUsageTile: View {
 
     private func resetLine(_ date: Date, asOf: Date? = nil, timeZone: TimeZone? = nil) -> some View {
         let days = ResetCountdown.days(until: date, from: Date())
-        var text = String(format: String(localized: "Resets in %d days (%@)"), days,
+        var text = String(format: String(localized: "Days until reset: %d (%@)"), days,
                           date.formatted(Date.FormatStyle(timeZone: timeZone ?? .current).month(.abbreviated).day()))
         if timeZone != nil { text += " UTC" }
         if let asOf { text += " · " + String(format: String(localized: "updated %@"), asOf.formatted(.relative(presentation: .named))) }
@@ -1127,7 +1201,7 @@ struct OllamaTile: View {
             }
             Spacer(minLength: 0)
             if let installed {
-                Text(String(format: String(localized: "%d models installed · %@"), installed.count,
+                Text(String(format: String(localized: "Models installed: %d · %@"), installed.count,
                             ByteCountFormatter.string(fromByteCount: Int64(installed.totalBytes), countStyle: .file)))
                     .font(.system(size: 11 * s, weight: .medium, design: .rounded))
                     .foregroundStyle(DS.Ink.tertiary)
@@ -1155,7 +1229,7 @@ struct OllamaTile: View {
         if let q = m.quantization { parts.append(q) }
         parts.append(ByteCountFormatter.string(fromByteCount: Int64(m.sizeBytes), countStyle: .memory))
         parts.append(String(format: String(localized: "%.0f%% GPU"), m.gpuFraction * 100))
-        if let u = OllamaLoadedModel.unloadText(expiresAt: m.expiresAt, now: now) { parts.append(u) }
+        if let u = OllamaLoadedModel.unload(expiresAt: m.expiresAt, now: now) { parts.append(u.text) }
         return VStack(alignment: .leading, spacing: 2 * s) {
             Text(m.name).font(.system(size: 14 * s, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Ink.primary).lineLimit(1)
@@ -1163,6 +1237,7 @@ struct OllamaTile: View {
                 .font(.system(size: 11 * s, weight: .medium, design: .rounded))
                 .foregroundStyle(DS.Ink.secondary).lineLimit(2)
         }
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, 10 * s).padding(.vertical, 7 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10 * s, style: .continuous).fill(DS.Surface.raised.opacity(0.6)))
@@ -1192,6 +1267,130 @@ private struct OllamaSettings: View {
         }
         .padding(16)
         .frame(width: 320)
+        .onDisappear { Task { await monitor.refresh() } }
+    }
+}
+
+// MARK: - Docker
+
+/// Whether a Docker engine is up and what its containers are doing. Read from
+/// the engine's own unix socket; nothing is started, stopped or changed.
+struct DockerTile: View {
+    @ObservedObject var monitor: DockerMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @State private var showingSettings = false
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.disk, title: "Docker", icon: "shippingbox", height: height, trailing: {
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape").font(.system(size: 12 * s, weight: .semibold))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Docker settings"))
+            .popover(isPresented: $showingSettings, arrowEdge: .bottom) { DockerSettings(monitor: monitor) }
+        }) {
+            content
+        }
+        .task { await monitor.poll() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch monitor.state {
+        case .checking:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Checking…"), trailing: nil)
+        case .notFound:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Docker not found"), trailing: nil)
+            note(String(localized: "No Docker socket was found. Start Docker Desktop, Colima or OrbStack and this updates within seconds."))
+        case .notRunning(let socket):
+            statusLine(color: DS.Severity.elevated, title: String(localized: "Not running"), trailing: nil)
+            note(String(format: String(localized: "A Docker socket exists at %@ but the engine did not answer."), socket))
+        case .running(let total, let rows):
+            statusLine(color: DS.Severity.good, title: String(localized: "Running"),
+                       trailing: String(format: String(localized: "Containers: %d"), total))
+            if rows.isEmpty {
+                note(String(localized: "No containers are running."))
+            } else {
+                let shown = Array(rows.prefix(capacity))
+                VStack(spacing: 6 * s) { ForEach(shown) { row($0) } }
+                let hidden = total - shown.count
+                if hidden > 0 {
+                    Text(String(format: String(localized: "+%d more"), hidden))
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.tertiary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// How many container rows fit: what is left under the header and status line.
+    private var capacity: Int { max(1, Int((height - 150 * s) / (40 * s))) }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(DS.Ink.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func statusLine(color: Color, title: String, trailing: String?) -> some View {
+        HStack(spacing: 8 * s) {
+            Circle().fill(color).frame(width: 10 * s, height: 10 * s)
+                .shadow(color: color.opacity(0.6), radius: 3).accessibilityHidden(true)
+            Text(title).font(.system(size: 18 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+            Spacer()
+            if let trailing {
+                Text(trailing).font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).monospacedDigit()
+            }
+        }
+    }
+
+    private func row(_ r: DockerMonitor.Row) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8 * s) {
+            VStack(alignment: .leading, spacing: 2 * s) {
+                Text(r.name).font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Ink.primary).lineLimit(1)
+                Text(r.image).font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4 * s)
+            VStack(alignment: .trailing, spacing: 2 * s) {
+                Text(r.cpuPercent.map { String(format: "%.1f%%", $0) } ?? "—")
+                    .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Ink.primary)
+                Text(ByteCountFormatter.string(fromByteCount: Int64(r.memoryBytes), countStyle: .memory))
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            .monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct DockerSettings: View {
+    @ObservedObject var monitor: DockerMonitor
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Docker").font(.headline)
+            Text(String(localized: "Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(String(localized: "Socket path"))
+                    TextField("/var/run/docker.sock", text: $monitor.socketOverride)
+                        .textFieldStyle(.roundedBorder).frame(width: 220)
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 360)
         .onDisappear { Task { await monitor.refresh() } }
     }
 }

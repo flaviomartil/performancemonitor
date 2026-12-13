@@ -3,18 +3,20 @@ import Testing
 
 @Suite("PublicIPDisplay")
 struct PublicIPDisplayTests {
-
-    @Test func disabledShowsOff() {
-        #expect(PublicIPDisplay.status(enabled: false, ip: nil) == .off)
-        #expect(PublicIPDisplay.status(enabled: false, ip: "1.2.3.4") == .off)
+    @Test func aSwitchedOffLookupReadsOffNotLookingUp() {
+        #expect(PublicIPDisplay.state(lookupEnabled: false, address: nil) == .off)
     }
 
-    @Test func enabledWithoutValueShowsLoading() {
-        #expect(PublicIPDisplay.status(enabled: true, ip: nil) == .loading)
-        #expect(PublicIPDisplay.status(enabled: true, ip: "") == .loading)
+    @Test func offWinsEvenIfAnOldAddressIsStillAround() {
+        #expect(PublicIPDisplay.state(lookupEnabled: false, address: "1.2.3.4") == .off)
     }
 
-    @Test func enabledWithValueShowsValue() {
-        #expect(PublicIPDisplay.status(enabled: true, ip: "203.0.113.9") == .value("203.0.113.9"))
+    @Test func enabledWithNoAnswerYetIsLookingUp() {
+        #expect(PublicIPDisplay.state(lookupEnabled: true, address: nil) == .lookingUp)
+        #expect(PublicIPDisplay.state(lookupEnabled: true, address: "") == .lookingUp)
+    }
+
+    @Test func enabledWithAnAddressShowsIt() {
+        #expect(PublicIPDisplay.state(lookupEnabled: true, address: "203.0.113.7") == .address("203.0.113.7"))
     }
 }

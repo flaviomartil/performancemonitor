@@ -11,21 +11,14 @@ public struct ProviderStatus: Equatable, Sendable {
     public let health: ServiceHealth
     /// What is affected, one entry per open incident. Empty when all is well.
     public let incidents: [String]
-    /// One line for the tile.
-    public let headline: String
+    /// The provider's own one-line summary, when its feed writes one (GitHub
+    /// does). Everything else is worded by the app, so it can be localized.
+    public let feedDescription: String?
 
-    public init(health: ServiceHealth, incidents: [String], headline: String? = nil) {
+    public init(health: ServiceHealth, incidents: [String], feedDescription: String? = nil) {
         self.health = health
         self.incidents = incidents
-        self.headline = headline ?? Self.defaultHeadline(incidents)
-    }
-
-    private static func defaultHeadline(_ incidents: [String]) -> String {
-        switch incidents.count {
-        case 0: return "All systems operational"
-        case 1: return incidents[0]
-        default: return "\(incidents.count) incidents: " + incidents.joined(separator: ", ")
-        }
+        self.feedDescription = feedDescription
     }
 }
 
@@ -47,7 +40,7 @@ public enum StatusFeedParser {
         default: health = .outage
         }
         return ProviderStatus(health: health, incidents: health == .operational ? [] : [description],
-                              headline: description)
+                              feedDescription: description)
     }
 
     /// Google Cloud: `incidents.json`, every incident ever; the open ones have no `end`.

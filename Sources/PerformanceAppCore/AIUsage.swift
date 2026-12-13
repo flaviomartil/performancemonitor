@@ -148,3 +148,37 @@ public enum TokenFormat {
         return "\(n)"
     }
 }
+
+// MARK: - Menu bar
+
+public enum CopilotMenuBarMode: String, CaseIterable, Sendable {
+    case percentUsed, creditsLeft
+}
+
+/// What the menu bar shows for the Copilot allowance. Core returns only the
+/// figure ("87%", "2.5K"); the app adds the words, so they can be translated.
+public enum CopilotMenuBar {
+    /// nil when there is no quota to show: the menu bar then says it does not know.
+    public static func figure(_ quota: CopilotQuota?, mode: CopilotMenuBarMode) -> String? {
+        guard let quota else { return nil }
+        switch mode {
+        case .percentUsed:
+            guard quota.included > 0 else { return nil }
+            var percent = Int((quota.fractionUsed * 100).rounded())
+            // Rounding up to 100 would say "all used" while some is left.
+            if percent == 100 && quota.used < quota.included { percent = 99 }
+            return "\(percent)%"
+        case .creditsLeft:
+            return TokenFormat.compact(max(quota.remaining, 0))
+        }
+    }
+
+    /// Amber from 75% used and red from 90%, the same as the AI Usage bar.
+    /// Compared in whole numbers so the boundaries are exact.
+    public static func severity(_ quota: CopilotQuota?) -> ThresholdSeverity {
+        guard let quota, quota.included > 0 else { return .normal }
+        if quota.used * 100 >= quota.included * 90 { return .critical }
+        if quota.used * 100 >= quota.included * 75 { return .warning }
+        return .normal
+    }
+}

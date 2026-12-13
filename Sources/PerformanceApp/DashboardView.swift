@@ -34,6 +34,21 @@ struct DashboardView: View {
         }
     }
 
+    /// The dashboard-only tiles after the panels, as ordered and not hidden in
+    /// Settings → Panels.
+    private var visibleTiles: [DashboardTile] { engine.settings.visibleDashboardTiles }
+
+    @ViewBuilder
+    private func dashboardOnlyTile(_ tile: DashboardTile, height: CGFloat) -> some View {
+        switch tile {
+        case .speedTest: SpeedTestTile(runner: engine.speedTest, engine: engine, height: height)
+        case .services:  ServicesTile(monitor: engine.serviceStatus, height: height)
+        case .aiUsage:   AIUsageTile(monitor: engine.aiUsage, height: height)
+        case .ollama:    OllamaTile(monitor: engine.ollama, height: height)
+        case .docker:    DockerTile(monitor: engine.docker, height: height)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if isContentVisible { content } else { Color.clear }
@@ -71,12 +86,15 @@ struct DashboardView: View {
             guard !(window?.styleMask.contains(.fullScreen) ?? false) else { return }
             window?.level = on ? .floating : .normal
         }
+        // "Keep on top" has no meaning in full screen, so the window goes back to
+        // an ordinary level for the duration and is restored on the way out
+        // according to the preference.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { note in
-            guard let win = note.object as? NSWindow, win == window else { return }
+            guard let win = note.object as? NSWindow, win === window else { return }
             win.level = .normal
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { note in
-            guard let win = note.object as? NSWindow, win == window else { return }
+            guard let win = note.object as? NSWindow, win === window else { return }
             win.level = keepOnTop ? .floating : .normal
         }
     }
@@ -85,7 +103,7 @@ struct DashboardView: View {
         GeometryReader { geo in
             let scale = CGFloat(DashboardLayout.scale(width: geo.size.width, height: geo.size.height))
             // The speed test, services, AI usage and Ollama tiles come after the user's panels.
-            let tileCount = panels.count + 4
+            let tileCount = panels.count + visibleTiles.count
             let columns = DashboardLayout.columns(width: geo.size.width, tileCount: tileCount)
             let rows = DashboardLayout.rows(tileCount: tileCount, columns: columns)
             let gap = Self.gap * scale
@@ -107,14 +125,19 @@ struct DashboardView: View {
                         ForEach(panels) { panel in
                             tile(for: panel, height: tileHeight)
                                 .contentShape(Rectangle())
+                                // One element per tile, so VoiceOver reads the tile
+                                // top to bottom as a single button rather than as
+                                // thirty loose labels.
+                                .accessibilityElement(children: .combine)
                                 .onTapGesture { openDetail(panel) }
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityAction(.default) { openDetail(panel) }
                         }
-                        SpeedTestTile(runner: engine.speedTest, engine: engine, height: tileHeight)
-                        ServicesTile(monitor: engine.serviceStatus, height: tileHeight)
-                        AIUsageTile(monitor: engine.aiUsage, height: tileHeight)
-                        OllamaTile(monitor: engine.ollama, height: tileHeight)
+                        // A hidden tile is not in the view tree at all, so its
+                        // monitor never starts polling.
+                        ForEach(visibleTiles) { tile in
+                            dashboardOnlyTile(tile, height: tileHeight)
+                        }
                     }
                 }
                 .padding(.horizontal, 20 * scale)

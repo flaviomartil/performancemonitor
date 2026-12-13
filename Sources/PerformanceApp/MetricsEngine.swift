@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Darwin
 import SwiftUI
 import IOKit
@@ -200,6 +201,11 @@ final class MetricsEngine: ObservableObject {
 
     /// A local Ollama server's state, for the dashboard's Ollama tile.
     let ollama = OllamaMonitor()
+    let docker = DockerMonitor()
+    /// Notifications for the three tiles above; created once preferences are
+    /// loaded. See ServiceAlertCoordinator.
+    private var serviceAlerts: ServiceAlertCoordinator?
+    private var copilotMenuBarObservation: AnyCancellable?
 
     enum Panel: String, CaseIterable, Identifiable, Codable, Transferable, PanelLayoutItem {
         case cpu        = "CPU"
@@ -503,6 +509,7 @@ final class MetricsEngine: ObservableObject {
         case .disk:    return Array((settings.diskSparklineWrite ? diskWriteHistory : diskReadHistory).suffix(30))
         case .gpu:     return Array(gpuHistory.suffix(30))
         case .power:   return Array(powerHistory.suffix(30))
+        case .copilot: return []
         }
     }
 
@@ -518,6 +525,7 @@ final class MetricsEngine: ObservableObject {
         case .disk:    return String(format: "%.0fK", settings.diskSparklineWrite ? diskWriteKBps : diskReadKBps)
         case .gpu:     return String(format: "%.0f%%", gpuUsagePercent)
         case .power:   return systemPowerWatts.map { String(format: "%.0fW", $0) } ?? "—"
+        case .copilot: return copilotFigure ?? "?"
         }
     }
 
@@ -531,7 +539,22 @@ final class MetricsEngine: ObservableObject {
                            : String(format: "DSK %.1fG", diskFreeGB)
         case .gpu:     return String(format: "GPU %.0f%%", gpuUsagePercent)
         case .power:   return systemPowerWatts.map { String(format: "PWR %.0fW", $0) } ?? String(localized: "PWR n/a")
+        case .copilot:
+            // "?" rather than the last number when the last check failed.
+            guard let figure = copilotFigure else { return "Copilot ?" }
+            return "Copilot " + (settings.copilotMenuBarMode == .creditsLeft
+                                 ? String(format: String(localized: "%@ left"), figure) : figure)
         }
+    }
+
+    /// The Copilot quota, only while the last check worked.
+    private var copilotQuota: CopilotQuota? {
+        if case .ready(let quota, _) = aiUsage.copilot { return quota }
+        return nil
+    }
+
+    private var copilotFigure: String? {
+        CopilotMenuBar.figure(copilotQuota, mode: settings.copilotMenuBarMode)
     }
 
     /// Alert-threshold severity for a menu-bar metric, plus a short
@@ -558,6 +581,13 @@ final class MetricsEngine: ObservableObject {
         // the same as network.
         case .power:
             return (.normal, nil)
+        case .copilot:
+            // Amber from 75% used, red from 90%: the AI Usage bar's own thresholds.
+            switch CopilotMenuBar.severity(copilotQuota) {
+            case .normal:   return (.normal, nil)
+            case .warning:  return (.warning, String(localized: "above alert threshold"))
+            case .critical: return (.critical, String(localized: "well above alert threshold"))
+            }
         case .cpu:
             let threshold = alerts.cpuEnabled ? alerts.cpuThreshold : nil
             let severity = ThresholdSeverityMapper.severity(value: cpuUsagePercent, threshold: threshold, direction: .highIsBad)
@@ -620,6 +650,13 @@ final class MetricsEngine: ObservableObject {
             if enabled { self?.fetchPublicIP() } else { self?.publicIP = nil }
         }
         alerts.loadPreferences()
+        // The Copilot menu bar item is the one metric that needs the network, so it
+        // keeps the allowance checked in the background, and only while it is on.
+        copilotMenuBarObservation = settings.$menuBarConfig
+            .map { $0[.copilot]?.enabled ?? false }
+            .removeDuplicates()
+            .sink { [weak self] on in self?.aiUsage.setBackgroundPolling(on, for: .menuBar) }
+        serviceAlerts = ServiceAlertCoordinator(alerts: alerts, services: serviceStatus, ai: aiUsage, ollama: ollama)
 
         // Publish Bluetooth results as the sampler produces them.
         bluetoothSampler.onDevices = { [weak self] in self?.bluetoothDevices = $0 }
