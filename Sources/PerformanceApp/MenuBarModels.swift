@@ -15,6 +15,9 @@ enum MenuBarMetric: String, CaseIterable, Identifiable, Codable, Transferable {
     /// costs an extra SMC read on every tick, so nobody pays for it unless
     /// they ask.
     case power = "Power"
+    /// GitHub Copilot credits. Off by default, always text, and the only metric
+    /// that needs the network: see `AIUsageMonitor.setBackgroundPolling`.
+    case copilot = "Copilot"
     var id: String { rawValue }
     // Display-only localized label. `rawValue` stays the fixed English form
     // used for persistence (UserDefaults) and must never be localized.
@@ -26,6 +29,7 @@ enum MenuBarMetric: String, CaseIterable, Identifiable, Codable, Transferable {
         case .disk:    return String(localized: "Disk")
         case .gpu:     return String(localized: "GPU")
         case .power:   return String(localized: "Power")
+        case .copilot: return String(localized: "GitHub Copilot")
         }
     }
     var icon: String {
@@ -36,6 +40,7 @@ enum MenuBarMetric: String, CaseIterable, Identifiable, Codable, Transferable {
         case .disk:    return "internaldrive"
         case .gpu:     return "rectangle.3.group"
         case .power:   return "bolt"
+        case .copilot: return "sparkles"
         }
     }
     var color: Color {
@@ -46,6 +51,7 @@ enum MenuBarMetric: String, CaseIterable, Identifiable, Codable, Transferable {
         case .disk:    return MetricTheme.disk
         case .gpu:     return MetricTheme.gpu
         case .power:   return MetricTheme.networkUp
+        case .copilot: return DS.Accent.memory
         }
     }
     static var transferRepresentation: some TransferRepresentation {

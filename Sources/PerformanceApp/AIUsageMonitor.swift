@@ -42,7 +42,8 @@ final class AIUsageMonitor: ObservableObject {
     }
 
     private let defaults = UserDefaults.standard
-    private let token = KeychainStore(account: "github-copilot-token")
+    static let tokenAccount = "github-copilot-token"
+    private let token = KeychainStore(account: AIUsageMonitor.tokenAccount)
     private static let interval: Duration = .seconds(600)
     private static let freshness: TimeInterval = 60
 
@@ -107,25 +108,38 @@ final class AIUsageMonitor: ObservableObject {
         }
     }
 
-    /// Keeps checking the Copilot allowance without the tile, for the credit
-    /// alert. Only the one GitHub request: the local Claude log scan stays
-    /// tied to the tile. The tile's own `poll()` takes over while it is shown.
-    func startBackgroundPolling() {
-        guard background == nil else { return }
+    /// Who wants the Copilot allowance checked without the tile on screen.
+    enum BackgroundClient: Hashable {
+        /// The "Copilot credits running low" notification, every ten minutes.
+        case creditAlert
+        /// The Copilot menu bar item, every fifteen minutes.
+        case menuBar
+    }
+
+    private var backgroundClients: Set<BackgroundClient> = []
+    private static let menuBarInterval: Duration = .seconds(900)
+
+    /// Keeps checking the Copilot allowance without the tile, for as long as any
+    /// client wants it; the polling stops when the last one lets go. Only the one
+    /// GitHub request: the local Claude log scan stays tied to the tile. The
+    /// tile's own `poll()` takes over while it is shown, so they never double up.
+    func setBackgroundPolling(_ on: Bool, for client: BackgroundClient) {
+        let before = backgroundClients
+        if on { backgroundClients.insert(client) } else { backgroundClients.remove(client) }
+        guard backgroundClients != before else { return }
+        background?.cancel()
+        background = nil
+        guard !backgroundClients.isEmpty else { return }
+        let interval = backgroundClients.contains(.creditAlert) ? Self.interval : Self.menuBarInterval
         background = Task {
             while !Task.isCancelled {
                 if visiblePollers == 0, !isRefreshing,
                    lastCopilotCheck.map({ Date().timeIntervalSince($0) > Self.freshness }) ?? true {
                     await fetchCopilot()
                 }
-                try? await Task.sleep(for: Self.interval)
+                try? await Task.sleep(for: interval)
             }
         }
-    }
-
-    func stopBackgroundPolling() {
-        background?.cancel()
-        background = nil
     }
 
     func refresh() async {

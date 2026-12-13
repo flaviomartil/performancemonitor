@@ -124,6 +124,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 - An **Ollama** tile showing whether a local Ollama server is up and which models it holds in memory right now (size, parameters, quantization, how much is on the GPU, and when each unloads), plus how many models are installed. It only reads from Ollama's local API and never starts, stops or loads anything. The host and port are in the tile's settings
 - The four tiles after your panels can be hidden and reordered in Settings → Panels; a hidden tile makes no requests
 - Optional notifications for the new tiles, off by default: a cloud provider reporting a problem or outage, Copilot credits reaching a threshold you choose (90% by default), and Ollama stopping. A provider has to be bad on two checks in a row before you hear about it, and an unreadable feed never counts as an outage
+- An optional **GitHub Copilot** menu bar item showing credits used (`Copilot 87%`) or left (`Copilot 2.5K left`), amber from 75% used and red from 90%. Off by default
 
 <p align="center">
   <img src="screenshots/dashboard.png" width="900" alt="The dashboard window: CPU, Memory, Disk, Thermal, GPU, Battery, Network and Bluetooth tiles with charts">
@@ -196,6 +197,7 @@ servers), the Services tile, which reads GitHub's, Azure's, AWS's and Google Clo
 five minutes, and the AI Usage tile, which asks GitHub for your Copilot credits every ten minutes, and only if you have
 pasted a token. Claude Code's usage is read from its log files on your Mac and sent nowhere. The Ollama tile talks only to your own Ollama server (127.0.0.1:11434 by default) every five seconds, and makes no internet request.
 Three optional notifications (Settings → Alerts → Dashboard tile alerts) are the one exception to "only while the dashboard is open". They are off by default, and each one you switch on keeps checking in the background, even with the dashboard closed: cloud service outages read the same four status feeds every five minutes, Copilot credits ask GitHub every ten minutes (and need the pasted token), and Ollama stopping asks your own server every 30 seconds. Switch one off and its checks stop; with all three off, nothing is requested while the dashboard is closed.
+The optional **GitHub Copilot** menu bar item (Settings → Menu Bar, off by default, needs the same pasted token) is the other exception: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed. Turn it off and those requests stop.
 
 ---
 

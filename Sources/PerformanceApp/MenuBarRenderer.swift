@@ -75,12 +75,12 @@ enum MenuBarRenderer {
     private static let maxTextLabel: [MenuBarMetric: String] = [
         .cpu: "CPU 100%", .memory: "MEM 16.0G",
         .network: "↓9.9m ↑9.9m", .disk: "R 9999K W 9999K", .gpu: "GPU 100%",
-        .power: "PWR 199W"
+        .power: "PWR 199W", .copilot: "Copilot 99.9K left"
     ]
     private static let maxTextLabelDiskSpace = "DSK 16.0G"
     private static let maxSparkLabel: [MenuBarMetric: String] = [
         .cpu: "100%", .memory: "16.0G", .network: "9.9m", .disk: "16.0G", .gpu: "100%",
-        .power: "199W"
+        .power: "199W", .copilot: "100%"
     ]
 
     /// Pre-measured widths so NSString.size() is never called at render time.

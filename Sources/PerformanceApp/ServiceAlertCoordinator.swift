@@ -45,7 +45,7 @@ final class ServiceAlertCoordinator {
             guard let self else { return }
             copilotOn = on
             copilotDecider.reset()
-            on ? ai.startBackgroundPolling() : ai.stopBackgroundPolling()
+            ai.setBackgroundPolling(on, for: .creditAlert)
         }
         follow(alerts.$ollamaStoppedAlerts) { [weak self] on in
             guard let self else { return }

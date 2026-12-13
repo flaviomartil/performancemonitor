@@ -605,3 +605,9 @@
 "Download, last %d runs" = "Download, last %d runs";
 "Download speed over recent runs" = "Download speed over recent runs";
 "Last runs" = "Last runs";
+
+/* MARK: - Copilot menu bar item */
+"Add a GitHub token in the dashboard's AI Usage tile" = "Add a GitHub token in the dashboard's AI Usage tile";
+"% used" = "% used";
+"Left" = "Left";
+"GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed.";
