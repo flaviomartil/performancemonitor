@@ -201,6 +201,8 @@
 "Public IP" = "Public IP";
 "Looking up…" = "Looking up…";
 "%ld connected" = "%ld connected";
+"Core %ld: %.0f%%" = "Core %ld: %.0f%%";
+"%ld rpm" = "%ld rpm";
 "No devices connected" = "No devices connected";
 "%ld percent, low" = "%ld percent, low";
 

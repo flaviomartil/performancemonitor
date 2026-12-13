@@ -201,6 +201,8 @@
 "Public IP" = "IP publique";
 "Looking up…" = "Recherche…";
 "%ld connected" = "%ld connecté(s)";
+"Core %ld: %.0f%%" = "Cœur %ld : %.0f%%";
+"%ld rpm" = "%ld tr/min";
 "No devices connected" = "Aucun appareil connecté";
 "%ld percent, low" = "%ld pour cent, faible";
 

@@ -8,12 +8,13 @@ public enum TempSeverity: Equatable {
 }
 
 /// Pure temperature → severity mapping. Thresholds vary by sensor category
-/// (CPU/GPU run hotter than battery) — extracted verbatim from
-/// `MetricTheme.sensorTempColor`.
+/// because CPU, GPU, and battery have different healthy operating ranges.
 public enum TempSeverityMapper {
     public static func severity(celsius: Double, category: String) -> TempSeverity {
         switch category {
-        case "CPU", "GPU":
+        case "CPU":
+            return celsius < 60 ? .normal : celsius < 75 ? .warning : celsius < 90 ? .elevated : .critical
+        case "GPU":
             return celsius < 60 ? .normal : celsius < 75 ? .warning : celsius < 90 ? .elevated : .critical
         case "Battery":
             return celsius < 35 ? .normal : celsius < 45 ? .warning : celsius < 55 ? .elevated : .critical

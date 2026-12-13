@@ -201,6 +201,8 @@
 "Public IP" = "パブリックIP";
 "Looking up…" = "検索中…";
 "%ld connected" = "%ld台接続済み";
+"Core %ld: %.0f%%" = "コア%ld: %.0f%%";
+"%ld rpm" = "%ld rpm";
 "No devices connected" = "接続中のデバイスなし";
 "%ld percent, low" = "%ld パーセント、低下";
 

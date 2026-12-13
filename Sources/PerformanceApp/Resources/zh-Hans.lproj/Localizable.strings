@@ -200,6 +200,8 @@
 "Public IP" = "公网 IP";
 "Looking up…" = "正在查询…";
 "%ld connected" = "已连接 %ld 个";
+"Core %ld: %.0f%%" = "核心 %ld：%.0f%%";
+"%ld rpm" = "%ld 转/分";
 "No devices connected" = "没有已连接的设备";
 "%ld percent, low" = "%ld%%，电量低";
 

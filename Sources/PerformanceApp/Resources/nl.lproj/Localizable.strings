@@ -201,6 +201,8 @@
 "Public IP" = "Publiek IP";
 "Looking up…" = "Opzoeken…";
 "%ld connected" = "%ld verbonden";
+"Core %ld: %.0f%%" = "Kern %ld: %.0f%%";
+"%ld rpm" = "%ld tpm";
 "No devices connected" = "Geen apparaten verbonden";
 "%ld percent, low" = "%ld procent, laag";
 

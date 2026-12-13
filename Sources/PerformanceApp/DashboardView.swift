@@ -68,7 +68,16 @@ struct DashboardView: View {
             engine.setDashboardPanels(isContentVisible ? Set(now) : [])
         }
         .onChange(of: keepOnTop) { _, on in
+            guard !(window?.styleMask.contains(.fullScreen) ?? false) else { return }
             window?.level = on ? .floating : .normal
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { note in
+            guard let win = note.object as? NSWindow, win == window else { return }
+            win.level = .normal
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { note in
+            guard let win = note.object as? NSWindow, win == window else { return }
+            win.level = keepOnTop ? .floating : .normal
         }
     }
 

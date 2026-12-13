@@ -9,6 +9,13 @@
 - **An Ollama tile on the dashboard.** It shows whether a local Ollama server is running and its version, which models are loaded in memory right now (parameters, quantization, size, how much sits on the GPU, and when each unloads), and how many models are installed. It checks every five seconds while the dashboard is open, only ever reads from Ollama's local API, and never starts, stops or loads anything. The address defaults to 127.0.0.1:11434 and can be changed in the tile's settings.
  AWS and Google Cloud list incidents worldwide, so a row can be amber or red for a region you do not use.
 
+**Fixed**
+- GPU and battery dashboard temperature readings now use their own sensor severity categories (battery uses stricter thresholds; GPU remains explicitly mapped to the Apple Silicon CPU/GPU thermal envelope) instead of being coloured as CPU-only.
+- Dashboard disk read/write labels are clearer and localized, and fan speed now uses a localized unit string.
+- The dashboard "Keep on top" window level is restored after full screen exit only when the setting is enabled.
+- When public IP lookup is disabled, the Network tile shows "Off" instead of "Looking up...".
+- Per-core CPU bars expose per-core values on hover and show small percentage labels when there is room.
+
 ## v1.6.0: The dashboard *(2026-12-12)*
 
 **Added**

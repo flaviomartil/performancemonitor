@@ -107,20 +107,41 @@ private struct CoreBars: View {
     let values: [Double]
     let performanceCount: Int
     let color: Color
+    var showValues = false
+    @Environment(\.dashScale) private var s
 
     var body: some View {
-        GeometryReader { geo in
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(values.indices, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
-                        .frame(height: max(3, geo.size.height * CGFloat(min(max(values[i], 0), 100) / 100)))
-                        .frame(maxWidth: .infinity)
+        VStack(spacing: 2 * s) {
+            GeometryReader { geo in
+                HStack(alignment: .bottom, spacing: 3) {
+                    ForEach(values.indices, id: \.self) { i in
+                        let value = min(max(values[i], 0), 100)
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
+                            .frame(height: max(3, geo.size.height * CGFloat(value / 100)))
+                            .frame(maxWidth: .infinity)
+                            .help(String(format: String(localized: "Core %ld: %.0f%%"), i + 1, value))
+                            .accessibilityLabel(String(format: String(localized: "Core %ld"), i + 1))
+                            .accessibilityValue(String(format: "%.0f%%", value))
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            if showValues {
+                HStack(spacing: 3) {
+                    ForEach(values.indices, id: \.self) { i in
+                        Text(String(format: "%.0f", min(max(values[i], 0), 100)))
+                            .font(.system(size: 8 * s, weight: .medium, design: .rounded))
+                            .foregroundStyle(DS.Ink.tertiary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Per-core"))
     }
 }
@@ -175,8 +196,9 @@ struct CPUTile: View {
                         color: MetricTheme.cpu, style: .area,
                         accessibilityDescription: String(localized: "CPU usage history")) { String(format: "%.0f%%", $0) }
                 .frame(minHeight: 60, maxHeight: .infinity)
-            CoreBars(values: engine.perCoreUsage, performanceCount: engine.performanceCoreCount, color: MetricTheme.cpu)
-                .frame(height: 30 * s)
+            CoreBars(values: engine.perCoreUsage, performanceCount: engine.performanceCoreCount, color: MetricTheme.cpu,
+                     showValues: height > 330 * s && engine.perCoreUsage.count <= 12)
+                .frame(height: (height > 330 * s && engine.perCoreUsage.count <= 12 ? 44 : 30) * s)
             if height > 330 * s {
                 ProcessRows(title: String(localized: "Top CPU"), processes: engine.topCPUProcesses,
                             unit: "%", color: MetricTheme.cpu)
@@ -245,8 +267,8 @@ struct DiskTile: View {
     var body: some View {
         DashTile(panel: .disk, color: MetricTheme.disk, height: height) {
             HStack(alignment: .firstTextBaseline, spacing: 18 * s) {
-                speed("R", engine.diskReadKBps, MetricTheme.disk)
-                speed("W", engine.diskWriteKBps, MetricTheme.diskWrite)
+                speed(String(localized: "Read"), engine.diskReadKBps, MetricTheme.disk)
+                speed(String(localized: "Write"), engine.diskWriteKBps, MetricTheme.diskWrite)
                 Spacer()
             }
             VStack(spacing: 2) {
@@ -286,6 +308,7 @@ struct DiskTile: View {
                 .monospacedDigit().foregroundStyle(DS.Ink.primary)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -331,7 +354,7 @@ struct NetworkTile: View {
                 VStack(spacing: 4 * s) {
                     StatLine(label: String(localized: "Local IP"), value: primaryAddress)
                     StatLine(label: String(localized: "Public IP"),
-                             value: engine.publicIP ?? String(localized: "Looking up…"))
+                             value: publicIPValue)
                     if let ms = engine.pingLatencyMs {
                         StatLine(label: String(localized: "Connectivity Check"),
                                  value: String(format: "%.0f ms", ms),
@@ -347,14 +370,27 @@ struct NetworkTile: View {
 
     private var sharedMax: Double { absoluteMax(engine.downloadHistory, engine.uploadHistory) }
 
+    private var publicIPValue: String {
+        switch PublicIPDisplay.status(enabled: engine.settings.publicIPEnabled, ip: engine.publicIP) {
+        case .off:
+            return String(localized: "Off")
+        case .loading:
+            return String(localized: "Looking up…")
+        case .value(let ip):
+            return ip
+        }
+    }
+
     private func rate(_ icon: String, _ kbps: Double, _ color: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
             Image(systemName: icon).font(.system(size: 16 * s, weight: .bold)).foregroundStyle(color)
+                .accessibilityHidden(true)
             Text(formatSpeed(kbps))
                 .font(.system(size: 24 * s, weight: .semibold, design: .rounded))
                 .monospacedDigit().foregroundStyle(DS.Ink.primary)
                 .lineLimit(1).minimumScaleFactor(0.5)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -401,18 +437,25 @@ struct ThermalTile: View {
     let height: CGFloat
     @Environment(\.dashScale) private var s
 
-    private var readings: [(String, Double)] {
-        var out: [(String, Double)] = []
-        if let t = engine.cpuTemperatureC { out.append((String(localized: "CPU"), t)) }
-        if let t = engine.gpuTemperatureC { out.append((String(localized: "GPU"), t)) }
-        if let t = engine.batteryTemperatureC { out.append((String(localized: "Battery"), t)) }
+    private struct Reading: Identifiable {
+        let label: String
+        let celsius: Double
+        let category: String
+        var id: String { label }
+    }
+
+    private var readings: [Reading] {
+        var out: [Reading] = []
+        if let t = engine.cpuTemperatureC { out.append(Reading(label: String(localized: "CPU"), celsius: t, category: "CPU")) }
+        if let t = engine.gpuTemperatureC { out.append(Reading(label: String(localized: "GPU"), celsius: t, category: "GPU")) }
+        if let t = engine.batteryTemperatureC { out.append(Reading(label: String(localized: "Battery"), celsius: t, category: "Battery")) }
         return out
     }
 
-    private var hottest: Double? { readings.map(\.1).max() }
+    private var hottest: Reading? { readings.max(by: { $0.celsius < $1.celsius }) }
 
-    private func color(_ celsius: Double) -> Color {
-        MetricTheme.sensorTempColor(celsius, category: "CPU")
+    private func color(for reading: Reading) -> Color {
+        MetricTheme.sensorTempColor(reading.celsius, category: reading.category)
     }
 
     var body: some View {
@@ -425,11 +468,11 @@ struct ThermalTile: View {
             }
         }) {
             if let top = hottest {
-                HeroValue(percent(top), unit: "°C", color: color(top), size: 46 * s)
+                HeroValue(percent(top.celsius), unit: "°C", color: color(for: top), size: 46 * s)
             }
             VStack(spacing: 6 * s) {
-                ForEach(readings, id: \.0) { name, celsius in
-                    StatLine(label: name, value: String(format: "%.0f°C", celsius), color: color(celsius))
+                ForEach(readings) { reading in
+                    StatLine(label: reading.label, value: String(format: "%.0f°C", reading.celsius), color: color(for: reading))
                 }
                 if height >= 305 * s {
                     ForEach(engine.extendedTemperatures.sorted { $0.celsius > $1.celsius }.prefix(3)) { r in
@@ -449,7 +492,7 @@ struct ThermalTile: View {
             }
             if height >= 345 * s {
                 ForEach(engine.fans) { fan in
-                    StatLine(label: fan.label, value: "\(fan.actual) rpm")
+                    StatLine(label: fan.label, value: String(format: String(localized: "%ld rpm"), fan.actual))
                 }
             }
         }
@@ -633,11 +676,13 @@ struct SpeedTestTile: View {
     private func live(_ icon: String, _ mbps: Double, _ tint: Color) -> some View {
         HStack(spacing: 5 * s) {
             Image(systemName: icon).font(.system(size: 12 * s, weight: .bold)).foregroundStyle(tint)
+                .accessibilityHidden(true)
             Text(SpeedTestResult.formatMbps(mbps * 1_000_000))
                 .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Ink.primary).monospacedDigit().lineLimit(1)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func finished(_ r: SpeedTestResult, _ date: Date) -> some View {

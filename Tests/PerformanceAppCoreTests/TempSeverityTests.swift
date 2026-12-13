@@ -4,13 +4,25 @@ import Testing
 @Suite("TempSeverityMapper")
 struct TempSeverityTests {
 
-    @Test func cpuAndGPUThresholds() {
+    @Test func cpuThresholds() {
         #expect(TempSeverityMapper.severity(celsius: 59, category: "CPU") == .normal)
         #expect(TempSeverityMapper.severity(celsius: 60, category: "CPU") == .warning)
-        #expect(TempSeverityMapper.severity(celsius: 74, category: "GPU") == .warning)
-        #expect(TempSeverityMapper.severity(celsius: 75, category: "GPU") == .elevated)
+        #expect(TempSeverityMapper.severity(celsius: 74, category: "CPU") == .warning)
+        #expect(TempSeverityMapper.severity(celsius: 75, category: "CPU") == .elevated)
         #expect(TempSeverityMapper.severity(celsius: 89, category: "CPU") == .elevated)
         #expect(TempSeverityMapper.severity(celsius: 90, category: "CPU") == .critical)
+    }
+
+    @Test func gpuThresholdsMatchCPUForAppleSilicon() {
+        // GPU and CPU share the Apple Silicon die/thermal envelope, so the same
+        // thresholds are used intentionally. Keep explicit GPU coverage so this
+        // does not regress to an unintended default bucket.
+        #expect(TempSeverityMapper.severity(celsius: 59, category: "GPU") == .normal)
+        #expect(TempSeverityMapper.severity(celsius: 60, category: "GPU") == .warning)
+        #expect(TempSeverityMapper.severity(celsius: 74, category: "GPU") == .warning)
+        #expect(TempSeverityMapper.severity(celsius: 75, category: "GPU") == .elevated)
+        #expect(TempSeverityMapper.severity(celsius: 89, category: "GPU") == .elevated)
+        #expect(TempSeverityMapper.severity(celsius: 90, category: "GPU") == .critical)
     }
 
     @Test func batteryThresholdsAreStricter() {
