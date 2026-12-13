@@ -1209,3 +1209,126 @@ private struct OllamaSettings: View {
         .onDisappear { Task { await monitor.refresh() } }
     }
 }
+
+// MARK: - Docker
+
+/// Whether a Docker engine is up and what its containers are doing. Read from
+/// the engine's own unix socket; nothing is started, stopped or changed.
+struct DockerTile: View {
+    @ObservedObject var monitor: DockerMonitor
+    let height: CGFloat
+    @Environment(\.dashScale) private var s
+    @State private var showingSettings = false
+
+    var body: some View {
+        DashTile(panel: nil, color: DS.Accent.disk, title: "Docker", icon: "shippingbox", height: height, trailing: {
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape").font(.system(size: 12 * s, weight: .semibold))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Docker settings"))
+            .popover(isPresented: $showingSettings, arrowEdge: .bottom) { DockerSettings(monitor: monitor) }
+        }) {
+            content
+        }
+        .task { await monitor.poll() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch monitor.state {
+        case .checking:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Checking…"), trailing: nil)
+        case .notFound:
+            statusLine(color: DS.Ink.tertiary, title: String(localized: "Docker not found"), trailing: nil)
+            note(String(localized: "No Docker socket was found. Start Docker Desktop, Colima or OrbStack and this updates within seconds."))
+        case .notRunning(let socket):
+            statusLine(color: DS.Severity.elevated, title: String(localized: "Not running"), trailing: nil)
+            note(String(format: String(localized: "A Docker socket exists at %@ but the engine did not answer."), socket))
+        case .running(let total, let rows):
+            statusLine(color: DS.Severity.good, title: String(localized: "Running"),
+                       trailing: String(format: String(localized: "Containers: %d"), total))
+            if rows.isEmpty {
+                note(String(localized: "No containers are running."))
+            } else {
+                let shown = Array(rows.prefix(capacity))
+                VStack(spacing: 6 * s) { ForEach(shown) { row($0) } }
+                let hidden = total - shown.count
+                if hidden > 0 {
+                    Text(String(format: String(localized: "+%d more"), hidden))
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.tertiary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// How many container rows fit: what is left under the header and status line.
+    private var capacity: Int { max(1, Int((height - 150 * s) / (40 * s))) }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+            .foregroundStyle(DS.Ink.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func statusLine(color: Color, title: String, trailing: String?) -> some View {
+        HStack(spacing: 8 * s) {
+            Circle().fill(color).frame(width: 10 * s, height: 10 * s)
+                .shadow(color: color.opacity(0.6), radius: 3).accessibilityHidden(true)
+            Text(title).font(.system(size: 18 * s, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Ink.primary)
+            Spacer()
+            if let trailing {
+                Text(trailing).font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).monospacedDigit()
+            }
+        }
+    }
+
+    private func row(_ r: DockerMonitor.Row) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8 * s) {
+            VStack(alignment: .leading, spacing: 2 * s) {
+                Text(r.name).font(.system(size: 14 * s, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Ink.primary).lineLimit(1)
+                Text(r.image).font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4 * s)
+            VStack(alignment: .trailing, spacing: 2 * s) {
+                Text(r.cpuPercent.map { String(format: "%.1f%%", $0) } ?? "—")
+                    .font(.system(size: 13 * s, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Ink.primary)
+                Text(ByteCountFormatter.string(fromByteCount: Int64(r.memoryBytes), countStyle: .memory))
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+            }
+            .monospacedDigit()
+        }
+    }
+}
+
+private struct DockerSettings: View {
+    @ObservedObject var monitor: DockerMonitor
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Docker").font(.headline)
+            Text(String(localized: "Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it."))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                GridRow {
+                    Text(String(localized: "Socket path"))
+                    TextField("/var/run/docker.sock", text: $monitor.socketOverride)
+                        .textFieldStyle(.roundedBorder).frame(width: 220)
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 360)
+        .onDisappear { Task { await monitor.refresh() } }
+    }
+}

@@ -610,3 +610,15 @@
 "% used" = "已用 %";
 "Left" = "剩余";
 "GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot 是唯一会使用网络的图标：开启期间，即使关闭仪表板，应用也会每 15 分钟向 GitHub 查询一次你的额度。";
+
+/* MARK: - Docker tile */
+"Docker not found" = "未找到 Docker";
+"No Docker socket was found. Start Docker Desktop, Colima or OrbStack and this updates within seconds." = "未找到 Docker 套接字。启动 Docker Desktop、Colima 或 OrbStack 后几秒内会自动更新。";
+"A Docker socket exists at %@ but the engine did not answer." = "%@ 处存在 Docker 套接字，但引擎没有响应。";
+"Containers: %d" = "容器：%d";
+"No containers are running." = "没有正在运行的容器。";
+"+%d more" = "另有 %d 个";
+"Docker settings" = "Docker 设置";
+"Socket path" = "套接字路径";
+"Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it." = "查找 Docker 引擎的位置。留空则尝试常见位置（Docker Desktop、Colima、OrbStack）。本应用只读取其中的信息。";
+"Docker" = "Docker";

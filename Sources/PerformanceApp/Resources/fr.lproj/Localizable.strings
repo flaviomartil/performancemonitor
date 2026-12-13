@@ -611,3 +611,15 @@
 "% used" = "% utilisé";
 "Left" = "Restant";
 "GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot est la seule icône qui utilise le réseau : tant qu’elle est activée, l’app interroge GitHub sur vos crédits toutes les 15 minutes, même tableau de bord fermé.";
+
+/* MARK: - Docker tile */
+"Docker not found" = "Docker introuvable";
+"No Docker socket was found. Start Docker Desktop, Colima or OrbStack and this updates within seconds." = "Aucun socket Docker n’a été trouvé. Lancez Docker Desktop, Colima ou OrbStack et cela se mettra à jour en quelques secondes.";
+"A Docker socket exists at %@ but the engine did not answer." = "Un socket Docker existe à %@, mais le moteur n’a pas répondu.";
+"Containers: %d" = "Conteneurs : %d";
+"No containers are running." = "Aucun conteneur en cours d’exécution.";
+"+%d more" = "+%d autres";
+"Docker settings" = "Réglages de Docker";
+"Socket path" = "Chemin du socket";
+"Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it." = "Où chercher le moteur Docker. Laissez vide pour essayer les emplacements habituels (Docker Desktop, Colima, OrbStack). L’app ne fait que lire.";
+"Docker" = "Docker";
