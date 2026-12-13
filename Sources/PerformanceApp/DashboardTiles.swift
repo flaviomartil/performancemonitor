@@ -840,7 +840,7 @@ struct ServicesTile: View {
         case .loading:     return String(localized: "Checking…")
         case .unavailable: return String(localized: "Couldn't check")
         case .status(let st):
-            return st.health == .operational ? String(localized: "All systems operational") : st.headline
+            return st.health == .operational ? String(localized: "All systems operational") : st.summary
         }
     }
 }
@@ -969,7 +969,7 @@ struct AIUsageTile: View {
 
     private func resetLine(_ date: Date, asOf: Date? = nil, timeZone: TimeZone? = nil) -> some View {
         let days = ResetCountdown.days(until: date, from: Date())
-        var text = String(format: String(localized: "Resets in %d days (%@)"), days,
+        var text = String(format: String(localized: "Days until reset: %d (%@)"), days,
                           date.formatted(Date.FormatStyle(timeZone: timeZone ?? .current).month(.abbreviated).day()))
         if timeZone != nil { text += " UTC" }
         if let asOf { text += " · " + String(format: String(localized: "updated %@"), asOf.formatted(.relative(presentation: .named))) }
@@ -1082,7 +1082,7 @@ struct OllamaTile: View {
             }
             Spacer(minLength: 0)
             if let installed {
-                Text(String(format: String(localized: "%d models installed · %@"), installed.count,
+                Text(String(format: String(localized: "Models installed: %d · %@"), installed.count,
                             ByteCountFormatter.string(fromByteCount: Int64(installed.totalBytes), countStyle: .file)))
                     .font(.system(size: 11 * s, weight: .medium, design: .rounded))
                     .foregroundStyle(DS.Ink.tertiary)
@@ -1110,7 +1110,7 @@ struct OllamaTile: View {
         if let q = m.quantization { parts.append(q) }
         parts.append(ByteCountFormatter.string(fromByteCount: Int64(m.sizeBytes), countStyle: .memory))
         parts.append(String(format: String(localized: "%.0f%% GPU"), m.gpuFraction * 100))
-        if let u = OllamaLoadedModel.unloadText(expiresAt: m.expiresAt, now: now) { parts.append(u) }
+        if let u = OllamaLoadedModel.unload(expiresAt: m.expiresAt, now: now) { parts.append(u.text) }
         return VStack(alignment: .leading, spacing: 2 * s) {
             Text(m.name).font(.system(size: 14 * s, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Ink.primary).lineLimit(1)

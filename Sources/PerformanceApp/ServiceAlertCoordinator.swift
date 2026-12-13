@@ -87,13 +87,13 @@ final class ServiceAlertCoordinator {
             switch transition {
             case .worsened(.outage):
                 alerts.post(title: String(format: String(localized: "%@ reports an outage"), provider.name),
-                            body: status.headline, kind: "service-\(provider.id)")
+                            body: status.summary, kind: "service-\(provider.id)")
             case .worsened:
                 alerts.post(title: String(format: String(localized: "%@ reports a problem"), provider.name),
-                            body: status.headline, kind: "service-\(provider.id)")
+                            body: status.summary, kind: "service-\(provider.id)")
             case .recovered:
                 alerts.post(title: String(format: String(localized: "%@ is back to normal"), provider.name),
-                            body: status.headline, kind: "service-\(provider.id)")
+                            body: status.summary, kind: "service-\(provider.id)")
             }
         }
     }
@@ -106,10 +106,13 @@ final class ServiceAlertCoordinator {
         guard copilotDecider.observe(used: quota.used, included: quota.included,
                                      thresholdPercent: threshold, resetDate: quota.resetDate) else { return }
         let percent = Int((quota.fractionUsed * 100).rounded(.down))
-        var body = String(format: String(localized: "%@ credits left"), quota.remaining.formatted())
+        let left = quota.remaining.formatted()
+        let body: String
         if let reset = quota.resetDate {
-            body += String(format: String(localized: ", resets %@"),
-                           reset.formatted(.dateTime.month(.abbreviated).day()))
+            body = String(format: String(localized: "%@ credits left, resets %@"), left,
+                          reset.formatted(.dateTime.month(.abbreviated).day()))
+        } else {
+            body = String(format: String(localized: "%@ credits left"), left)
         }
         alerts.post(title: String(format: String(localized: "Copilot credits at %d%%"), percent),
                     body: body, kind: "copilot")
