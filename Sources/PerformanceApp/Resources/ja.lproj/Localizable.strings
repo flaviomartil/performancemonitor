@@ -623,3 +623,7 @@
 "Socket path" = "ソケットのパス";
 "Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it." = "Docker エンジンを探す場所です。空のままにすると、一般的な場所（Docker Desktop、Colima、OrbStack）を試します。アプリは読み取りのみ行います。";
 "Docker" = "Docker";
+
+/* MARK: - Dashboard polish */
+"%d rpm" = "%d rpm";
+"Core %d: %.0f%%" = "コア %d: %.0f%%";

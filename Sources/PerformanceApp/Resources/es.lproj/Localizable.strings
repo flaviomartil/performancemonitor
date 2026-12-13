@@ -623,3 +623,7 @@
 "Socket path" = "Ruta del socket";
 "Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it." = "Dónde buscar el motor de Docker. Déjalo vacío para probar los lugares habituales (Docker Desktop, Colima, OrbStack). La app solo lee de él.";
 "Docker" = "Docker";
+
+/* MARK: - Dashboard polish */
+"%d rpm" = "%d rpm";
+"Core %d: %.0f%%" = "Núcleo %d: %.0f%%";

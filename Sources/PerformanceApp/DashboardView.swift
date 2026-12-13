@@ -85,6 +85,17 @@ struct DashboardView: View {
         .onChange(of: keepOnTop) { _, on in
             window?.level = on ? .floating : .normal
         }
+        // "Keep on top" has no meaning in full screen, so the window goes back to
+        // an ordinary level for the duration and is restored on the way out
+        // according to the preference.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { note in
+            guard let win = note.object as? NSWindow, win === window else { return }
+            win.level = .normal
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { note in
+            guard let win = note.object as? NSWindow, win === window else { return }
+            win.level = keepOnTop ? .floating : .normal
+        }
     }
 
     private var content: some View {
@@ -113,6 +124,10 @@ struct DashboardView: View {
                         ForEach(panels) { panel in
                             tile(for: panel, height: tileHeight)
                                 .contentShape(Rectangle())
+                                // One element per tile, so VoiceOver reads the tile
+                                // top to bottom as a single button rather than as
+                                // thirty loose labels.
+                                .accessibilityElement(children: .combine)
                                 .onTapGesture { openDetail(panel) }
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityAction(.default) { openDetail(panel) }
