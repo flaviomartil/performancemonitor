@@ -667,7 +667,13 @@ private struct NetworkOverviewCard: View {
                                           iconColor: iface.isPrimary ? DS.Severity.good : DS.Ink.secondary)
                         }
                     }
-                    CopyableIPRow(icon: "globe", label: String(localized: "Public IP"), value: engine.publicIP ?? String(localized: "Looking up…"))
+                    CopyableIPRow(icon: "globe", label: String(localized: "Public IP"), value: {
+                        switch PublicIPDisplay.state(lookupEnabled: engine.settings.publicIPEnabled, address: engine.publicIP) {
+                        case .off:             return String(localized: "Off")
+                        case .lookingUp:       return String(localized: "Looking up…")
+                        case .address(let ip): return ip
+                        }
+                    }())
                 }
                 if let rssi = engine.wifiRSSI {
                     Spacer()

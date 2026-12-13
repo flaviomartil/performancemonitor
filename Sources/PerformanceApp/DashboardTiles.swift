@@ -32,6 +32,7 @@ private struct DashTile<Trailing: View, Content: View>: View {
                         .font(.system(size: 14 * s, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Ink.secondary)
                         .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
                     trailing()
                 }
@@ -41,6 +42,10 @@ private struct DashTile<Trailing: View, Content: View>: View {
             // tile below.
             .clipped()
         }
+        // A named group, so VoiceOver can say which tile it is in. (Tiles that
+        // are a single button are combined by the dashboard instead.)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title ?? panel?.title ?? "")
     }
 }
 
@@ -68,6 +73,7 @@ private struct StatLine: View {
         }
         .font(.system(size: 12 * s, weight: .medium, design: .rounded))
         .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -93,6 +99,7 @@ private struct ProcessRows: View {
                         .monospacedDigit().foregroundStyle(color)
                 }
                 .font(.system(size: 12 * s, weight: .medium, design: .rounded))
+                .accessibilityElement(children: .combine)
             }
             if processes.isEmpty {
                 Text(String(localized: "Measuring…"))
@@ -112,16 +119,24 @@ private struct CoreBars: View {
         GeometryReader { geo in
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(values.indices, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
-                        .frame(height: max(3, geo.size.height * CGFloat(min(max(values[i], 0), 100) / 100)))
-                        .frame(maxWidth: .infinity)
+                    // A full-height column, so the whole strip answers a hover,
+                    // not just the few pixels of a quiet core's bar.
+                    ZStack(alignment: .bottom) {
+                        Color.clear
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(i < performanceCount || performanceCount == 0 ? color : color.opacity(0.55))
+                            .frame(height: max(3, geo.size.height * CGFloat(min(max(values[i], 0), 100) / 100)))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .help(String(format: String(localized: "Core %d: %.0f%%"), i + 1, values[i]))
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Per-core"))
+        .accessibilityValue(values.enumerated().map { String(format: String(localized: "Core %d: %.0f%%"), $0.offset + 1, $0.element) }
+            .joined(separator: ", "))
     }
 }
 
@@ -245,8 +260,8 @@ struct DiskTile: View {
     var body: some View {
         DashTile(panel: .disk, color: MetricTheme.disk, height: height) {
             HStack(alignment: .firstTextBaseline, spacing: 18 * s) {
-                speed("R", engine.diskReadKBps, MetricTheme.disk)
-                speed("W", engine.diskWriteKBps, MetricTheme.diskWrite)
+                speed(String(localized: "Read"), engine.diskReadKBps, MetricTheme.disk)
+                speed(String(localized: "Write"), engine.diskWriteKBps, MetricTheme.diskWrite)
                 Spacer()
             }
             VStack(spacing: 2) {
@@ -280,12 +295,14 @@ struct DiskTile: View {
 
     private func speed(_ label: String, _ kbps: Double, _ color: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
-            Text(label).font(.system(size: 14 * s, weight: .bold, design: .rounded)).foregroundStyle(color)
+            Text(label).font(.system(size: 12 * s, weight: .bold, design: .rounded)).foregroundStyle(color)
+                .lineLimit(1)
             Text(formatSpeed(kbps))
                 .font(.system(size: 26 * s, weight: .semibold, design: .rounded))
                 .monospacedDigit().foregroundStyle(DS.Ink.primary)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -294,6 +311,15 @@ struct DiskTile: View {
 struct NetworkTile: View {
     @ObservedObject var engine: MetricsEngine
     let height: CGFloat
+
+    /// "Off" when the lookup is switched off in Settings, rather than "Looking up…" forever.
+    private var publicIPText: String {
+        switch PublicIPDisplay.state(lookupEnabled: engine.settings.publicIPEnabled, address: engine.publicIP) {
+        case .off:             return String(localized: "Off")
+        case .lookingUp:       return String(localized: "Looking up…")
+        case .address(let ip): return ip
+        }
+    }
     @Environment(\.dashScale) private var s
 
     private var primaryAddress: String {
@@ -330,8 +356,7 @@ struct NetworkTile: View {
             HStack(alignment: .top, spacing: 16 * s) {
                 VStack(spacing: 4 * s) {
                     StatLine(label: String(localized: "Local IP"), value: primaryAddress)
-                    StatLine(label: String(localized: "Public IP"),
-                             value: engine.publicIP ?? String(localized: "Looking up…"))
+                    StatLine(label: String(localized: "Public IP"), value: publicIPText)
                     if let ms = engine.pingLatencyMs {
                         StatLine(label: String(localized: "Connectivity Check"),
                                  value: String(format: "%.0f ms", ms),
@@ -401,18 +426,18 @@ struct ThermalTile: View {
     let height: CGFloat
     @Environment(\.dashScale) private var s
 
-    private var readings: [(String, Double)] {
-        var out: [(String, Double)] = []
-        if let t = engine.cpuTemperatureC { out.append((String(localized: "CPU"), t)) }
-        if let t = engine.gpuTemperatureC { out.append((String(localized: "GPU"), t)) }
-        if let t = engine.batteryTemperatureC { out.append((String(localized: "Battery"), t)) }
+    /// Name, reading, and the sensor category whose scale judges it: a battery
+    /// is warm at a temperature that is ordinary for a CPU.
+    private var readings: [(name: String, celsius: Double, category: String)] {
+        var out: [(name: String, celsius: Double, category: String)] = []
+        if let t = engine.cpuTemperatureC { out.append((String(localized: "CPU"), t, "CPU")) }
+        if let t = engine.gpuTemperatureC { out.append((String(localized: "GPU"), t, "GPU")) }
+        if let t = engine.batteryTemperatureC { out.append((String(localized: "Battery"), t, "Battery")) }
         return out
     }
 
-    private var hottest: Double? { readings.map(\.1).max() }
-
-    private func color(_ celsius: Double) -> Color {
-        MetricTheme.sensorTempColor(celsius, category: "CPU")
+    private var hottest: (celsius: Double, category: String)? {
+        readings.max { $0.celsius < $1.celsius }.map { ($0.celsius, $0.category) }
     }
 
     var body: some View {
@@ -425,11 +450,13 @@ struct ThermalTile: View {
             }
         }) {
             if let top = hottest {
-                HeroValue(percent(top), unit: "°C", color: color(top), size: 46 * s)
+                HeroValue(percent(top.celsius), unit: "°C",
+                          color: MetricTheme.sensorTempColor(top.celsius, category: top.category), size: 46 * s)
             }
             VStack(spacing: 6 * s) {
-                ForEach(readings, id: \.0) { name, celsius in
-                    StatLine(label: name, value: String(format: "%.0f°C", celsius), color: color(celsius))
+                ForEach(readings, id: \.name) { reading in
+                    StatLine(label: reading.name, value: String(format: "%.0f°C", reading.celsius),
+                             color: MetricTheme.sensorTempColor(reading.celsius, category: reading.category))
                 }
                 if height >= 305 * s {
                     ForEach(engine.extendedTemperatures.sorted { $0.celsius > $1.celsius }.prefix(3)) { r in
@@ -449,7 +476,7 @@ struct ThermalTile: View {
             }
             if height >= 345 * s {
                 ForEach(engine.fans) { fan in
-                    StatLine(label: fan.label, value: "\(fan.actual) rpm")
+                    StatLine(label: fan.label, value: String(format: String(localized: "%d rpm"), fan.actual))
                 }
             }
         }
@@ -653,6 +680,10 @@ struct SpeedTestTile: View {
                 .foregroundStyle(DS.Ink.primary).monospacedDigit().lineLimit(1)
         }
         .frame(maxWidth: .infinity)
+        // "Download, 63 Mbps" rather than the arrow symbol's own name.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(icon == "arrow.down" ? String(localized: "Download") : String(localized: "Upload"))
+        .accessibilityValue(SpeedTestResult.formatMbps(mbps * 1_000_000))
     }
 
     private func finished(_ r: SpeedTestResult, _ date: Date) -> some View {
@@ -713,6 +744,11 @@ struct SpeedTestTile: View {
                         }
                         .font(.system(size: 11 * s, weight: .medium, design: .rounded))
                         .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(testedText(entry.date))
+                        .accessibilityValue(String(format: "%@ %@, %@ %@",
+                                                   String(localized: "Download"), SpeedTestResult.formatMbps(entry.result.downloadBitsPerSecond),
+                                                   String(localized: "Upload"), SpeedTestResult.formatMbps(entry.result.uploadBitsPerSecond)))
                     }
                 }
             }
@@ -727,6 +763,9 @@ struct SpeedTestTile: View {
                 .foregroundStyle(DS.Ink.primary)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(icon == "arrow.down" ? String(localized: "Download") : String(localized: "Upload"))
+        .accessibilityValue(SpeedTestResult.formatMbps(bps))
     }
 
     private func runButton(_ title: String) -> some View {
@@ -1177,6 +1216,7 @@ struct OllamaTile: View {
                 .font(.system(size: 11 * s, weight: .medium, design: .rounded))
                 .foregroundStyle(DS.Ink.secondary).lineLimit(2)
         }
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, 10 * s).padding(.vertical, 7 * s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10 * s, style: .continuous).fill(DS.Surface.raised.opacity(0.6)))
@@ -1308,6 +1348,7 @@ struct DockerTile: View {
             }
             .monospacedDigit()
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

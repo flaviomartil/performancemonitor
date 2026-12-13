@@ -622,3 +622,7 @@
 "Socket path" = "套接字路径";
 "Where to look for the Docker engine. Leave this empty to try the usual places (Docker Desktop, Colima, OrbStack). The app only reads from it." = "查找 Docker 引擎的位置。留空则尝试常见位置（Docker Desktop、Colima、OrbStack）。本应用只读取其中的信息。";
 "Docker" = "Docker";
+
+/* MARK: - Dashboard polish */
+"%d rpm" = "%d 转/分";
+"Core %d: %.0f%%" = "核心 %d：%.0f%%";

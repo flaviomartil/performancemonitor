@@ -35,3 +35,22 @@ struct TempSeverityTests {
         #expect(TempSeverityMapper.severity(celsius: 0, category: "") == .normal)
     }
 }
+
+@Suite("TempSeverity categories")
+struct TempSeverityCategoryTests {
+    @Test func aBatteryReadingIsJudgedBySTheBatteryScaleNotTheCPUOne() {
+        // 40 C is unremarkable for a CPU but warm for a battery: a tile that
+        // colours every sensor with the CPU scale shows the battery green too long.
+        #expect(TempSeverityMapper.severity(celsius: 40, category: "CPU") == .normal)
+        #expect(TempSeverityMapper.severity(celsius: 40, category: "Battery") == .warning)
+        #expect(TempSeverityMapper.severity(celsius: 50, category: "Battery") == .elevated)
+        #expect(TempSeverityMapper.severity(celsius: 50, category: "CPU") == .normal)
+    }
+
+    @Test func theGPUSharesTheCPUScale() {
+        for celsius in stride(from: 20.0, through: 100.0, by: 5.0) {
+            #expect(TempSeverityMapper.severity(celsius: celsius, category: "GPU")
+                    == TempSeverityMapper.severity(celsius: celsius, category: "CPU"))
+        }
+    }
+}
