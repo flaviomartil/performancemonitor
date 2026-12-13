@@ -569,11 +569,26 @@ struct SpeedTestTile: View {
 
     var body: some View {
         DashTile(panel: nil, color: color, title: String(localized: "Speed Test"),
-                 icon: "speedometer", height: height) {
+                 icon: "speedometer", height: height, trailing: {
+            if !runner.history.entries.isEmpty, !runner.isRunning {
+                Button { runner.clearHistory() } label: {
+                    Image(systemName: "trash").font(.system(size: 12 * s, weight: .semibold))
+                        .foregroundStyle(DS.Ink.secondary)
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Clear history"))
+                .accessibilityLabel(String(localized: "Clear history"))
+            }
+        }) {
             switch runner.state {
             case .idle:
-                prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
-                       button: String(localized: "Run test"))
+                if let last = runner.history.entries.first {
+                    // After a relaunch: the last run, from the stored history.
+                    finished(last.result, last.date)
+                } else {
+                    prompt(String(localized: "Measures download, upload and responsiveness. It uses your connection for about 20 seconds."),
+                           button: String(localized: "Run test"))
+                }
             case .running(let since):
                 running(since: since)
             case .finished(let result, let date):
@@ -652,11 +667,55 @@ struct SpeedTestTile: View {
                          color: ratingColor(r.rating))
                 StatLine(label: String(localized: "Idle latency"), value: String(format: "%.0f ms", r.baseLatencyMs))
                 if let name = r.interface { StatLine(label: String(localized: "Interface"), value: name) }
-                StatLine(label: String(localized: "Tested"),
-                         value: date.formatted(date: .omitted, time: .shortened))
+                StatLine(label: String(localized: "Tested"), value: testedText(date))
             }
+            history
             Spacer(minLength: 0)
             runButton(String(localized: "Run again"))
+        }
+    }
+
+    /// Today's runs show the time; older ones, from a previous day, add the date.
+    private func testedText(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    /// Download over the stored runs, and when the tile is tall enough the last
+    /// three. A short tile gets only the chart.
+    @ViewBuilder private var history: some View {
+        let series = runner.history.downloadSeriesMbps()
+        if series.count >= 2 {
+            VStack(alignment: .leading, spacing: 4 * s) {
+                Text(String(format: String(localized: "Download, last %d runs"), series.count))
+                    .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                    .foregroundStyle(DS.Ink.secondary)
+                GlowSparkline(values: series, color: MetricTheme.networkDown,
+                              accessibilityDescription: String(localized: "Download speed over recent runs"),
+                              valueFormatter: { SpeedTestResult.formatMbps($0 * 1_000_000) })
+                    .frame(height: 38 * s)
+            }
+            if height >= 330 * s {
+                VStack(alignment: .leading, spacing: 3 * s) {
+                    Text(String(localized: "Last runs"))
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.secondary)
+                    ForEach(Array(runner.history.recent(3).enumerated()), id: \.offset) { _, entry in
+                        HStack {
+                            Text(Calendar.current.isDateInToday(entry.date)
+                                 ? entry.date.formatted(date: .omitted, time: .shortened)
+                                 : entry.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                                .foregroundStyle(DS.Ink.secondary).lineLimit(1)
+                            Spacer()
+                            Text("↓ \(SpeedTestResult.formatMbps(entry.result.downloadBitsPerSecond))")
+                            Text("↑ \(SpeedTestResult.formatMbps(entry.result.uploadBitsPerSecond))")
+                        }
+                        .font(.system(size: 11 * s, weight: .medium, design: .rounded))
+                        .foregroundStyle(DS.Ink.primary).monospacedDigit()
+                    }
+                }
+            }
         }
     }
 

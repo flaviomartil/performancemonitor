@@ -83,3 +83,82 @@ struct SpeedGaugeScaleTests {
         #expect(SpeedGaugeScale.fraction(mbps: -3, ceiling: 100) == 0)
     }
 }
+
+@Suite("SpeedTestHistory")
+struct SpeedTestHistoryTests {
+    private func result(_ mbps: Double, interface: String? = "en0") -> SpeedTestResult {
+        SpeedTestResult(downloadBitsPerSecond: mbps * 1_000_000, uploadBitsPerSecond: mbps * 500_000,
+                        baseLatencyMs: 12, responsivenessRPM: 900, interface: interface)
+    }
+    private func at(_ n: Int) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + Double(n) * 60) }
+
+    @Test func startsEmpty() {
+        let h = SpeedTestHistory()
+        #expect(h.entries.isEmpty)
+        #expect(h.downloadSeriesMbps().isEmpty)
+        #expect(h.recent(3).isEmpty)
+    }
+
+    @Test func newestComesFirst() {
+        var h = SpeedTestHistory()
+        h.add(result(10), at: at(1)); h.add(result(20), at: at(2)); h.add(result(30), at: at(3))
+        #expect(h.entries.map(\.date) == [at(3), at(2), at(1)])
+        #expect(h.recent(2).map(\.date) == [at(3), at(2)])
+    }
+
+    @Test func keepsOnlyTheLastThirty() {
+        var h = SpeedTestHistory()
+        for i in 1...35 { h.add(result(Double(i)), at: at(i)) }
+        #expect(h.entries.count == 30)
+        #expect(h.entries.first?.date == at(35))
+        #expect(h.entries.last?.date == at(6))      // runs 1 to 5 were trimmed
+    }
+
+    @Test func theChartSeriesIsOldestFirstInMbps() {
+        var h = SpeedTestHistory()
+        h.add(result(10), at: at(1)); h.add(result(40), at: at(2)); h.add(result(25), at: at(3))
+        #expect(h.downloadSeriesMbps() == [10, 40, 25])
+    }
+
+    @Test func theInterfaceNameIsNotKept() {
+        var h = SpeedTestHistory()
+        h.add(result(10, interface: "en0"), at: at(1))
+        #expect(h.entries[0].result.interface == nil)
+    }
+
+    @Test func clearEmptiesIt() {
+        var h = SpeedTestHistory()
+        h.add(result(10), at: at(1))
+        h.clear()
+        #expect(h.entries.isEmpty)
+    }
+
+    @Test func roundTripsThroughJSON() throws {
+        var h = SpeedTestHistory()
+        h.add(result(10), at: at(1)); h.add(result(20), at: at(2))
+        let back = SpeedTestHistory.decode(try #require(h.encoded()))
+        #expect(back == h)
+    }
+
+    @Test func decodingToleratesUnknownKeysAndAMissingInterface() {
+        let json = #"{"entries":[{"date":1800000000,"result":{"downloadBitsPerSecond":5000000,"uploadBitsPerSecond":1000000,"baseLatencyMs":9,"responsivenessRPM":300,"futureField":true},"another":1}],"version":2}"#
+        let h = SpeedTestHistory.decode(Data(json.utf8))
+        #expect(h.entries.count == 1)
+        #expect(h.entries[0].result.interface == nil)
+        #expect(h.entries[0].result.downloadBitsPerSecond == 5_000_000)
+    }
+
+    @Test func garbageDecodesToEmptyRatherThanFailing() {
+        #expect(SpeedTestHistory.decode(Data("not json".utf8)).entries.isEmpty)
+        #expect(SpeedTestHistory.decode(Data()).entries.isEmpty)
+    }
+
+    @Test func anOverlongStoredListIsTrimmedOnLoad() throws {
+        // A file written by a build that kept more.
+        let entries = (1...40).map { SpeedTestEntry(result: result(Double($0), interface: nil), date: at(41 - $0)) }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        let data = try encoder.encode(["entries": entries])
+        #expect(SpeedTestHistory.decode(data).entries.count == 30)
+    }
+}
