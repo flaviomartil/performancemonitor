@@ -55,16 +55,16 @@ struct OllamaStatusTests {
 
     @Test func unloadTimeReadsAsMinutesLeft() {
         let now = Date(timeIntervalSince1970: 1_000_000)
-        #expect(OllamaLoadedModel.unloadText(expiresAt: now.addingTimeInterval(4 * 60 + 20), now: now) == "unloads in 5 min")
-        #expect(OllamaLoadedModel.unloadText(expiresAt: now.addingTimeInterval(30), now: now) == "unloads in under a minute")
-        #expect(OllamaLoadedModel.unloadText(expiresAt: now.addingTimeInterval(-5), now: now) == "unloading")
-        #expect(OllamaLoadedModel.unloadText(expiresAt: nil, now: now) == nil)
+        #expect(OllamaLoadedModel.unload(expiresAt: now.addingTimeInterval(4 * 60 + 20), now: now) == .inMinutes(5))
+        #expect(OllamaLoadedModel.unload(expiresAt: now.addingTimeInterval(30), now: now) == .underMinute)
+        #expect(OllamaLoadedModel.unload(expiresAt: now.addingTimeInterval(-5), now: now) == .unloading)
+        #expect(OllamaLoadedModel.unload(expiresAt: nil, now: now) == nil)
     }
 
     @Test func aFarFutureExpiryMeansStaysLoaded() {
         // Ollama reports "keep forever" as a date years away.
         let now = Date(timeIntervalSince1970: 1_000_000)
-        #expect(OllamaLoadedModel.unloadText(expiresAt: now.addingTimeInterval(86_400 * 365 * 5), now: now) == "stays loaded")
+        #expect(OllamaLoadedModel.unload(expiresAt: now.addingTimeInterval(86_400 * 365 * 5), now: now) == .staysLoaded)
     }
 
     @Test func baseURLIsBuiltFromHostAndPort() {

@@ -12,7 +12,7 @@ struct ServiceStatusTests {
     @Test func githubAllClearIsOperational() throws {
         let s = try #require(StatusFeedParser.github(d(#"{"status":{"indicator":"none","description":"All Systems Operational"}}"#)))
         #expect(s.health == .operational)
-        #expect(s.headline == "All Systems Operational")
+        #expect(s.feedDescription == "All Systems Operational")
     }
 
     @Test func githubIndicatorsMapToHealth() throws {
@@ -104,11 +104,11 @@ struct ServiceStatusTests {
         #expect(StatusFeedParser.azure(d("nope")) == nil)
     }
 
-    // MARK: Summary
+    // MARK: Wording
 
-    @Test func theHeadlineCountsIncidents() {
-        #expect(ProviderStatus(health: .operational, incidents: []).headline == "All systems operational")
-        #expect(ProviderStatus(health: .degraded, incidents: ["A"]).headline == "A")
-        #expect(ProviderStatus(health: .degraded, incidents: ["A", "B", "C"]).headline == "3 incidents: A, B, C")
+    @Test func onlyAFeedThatWritesItsOwnSummaryHasOne() {
+        // The app words everything else itself, so it can be localized.
+        #expect(ProviderStatus(health: .degraded, incidents: ["A", "B"]).feedDescription == nil)
+        #expect(ProviderStatus(health: .degraded, incidents: ["A"], feedDescription: "Partial outage").feedDescription == "Partial outage")
     }
 }

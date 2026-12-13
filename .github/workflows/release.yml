@@ -37,6 +37,9 @@ jobs:
       - name: Check process glossary
         run: bash scripts/check-glossary.sh
 
+      - name: Check translations
+        run: bash scripts/check-strings.sh
+
       - name: Test
         run: swift test -Xswiftc -warnings-as-errors
 

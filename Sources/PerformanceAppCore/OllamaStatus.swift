@@ -15,16 +15,22 @@ public struct OllamaLoadedModel: Equatable, Sendable {
         return min(max(Double(vramBytes) / Double(sizeBytes), 0), 1)
     }
 
-    /// "unloads in 5 min", "stays loaded", and so on. Ollama reports "keep
-    /// forever" as an expiry years away, which reads as staying loaded.
-    public static func unloadText(expiresAt: Date?, now: Date) -> String? {
+    /// When the model leaves memory, as a state the app words in the user's
+    /// language. Ollama reports "keep forever" as an expiry years away, which
+    /// reads as staying loaded.
+    public static func unload(expiresAt: Date?, now: Date) -> OllamaUnload? {
         guard let expiresAt else { return nil }
         let seconds = expiresAt.timeIntervalSince(now)
-        if seconds <= 0 { return "unloading" }
-        if seconds > 86_400 * 30 { return "stays loaded" }
-        if seconds < 60 { return "unloads in under a minute" }
-        return "unloads in \(Int((seconds / 60).rounded(.up))) min"
+        if seconds <= 0 { return .unloading }
+        if seconds > 86_400 * 30 { return .staysLoaded }
+        if seconds < 60 { return .underMinute }
+        return .inMinutes(Int((seconds / 60).rounded(.up)))
     }
+}
+
+public enum OllamaUnload: Equatable, Sendable {
+    case unloading, staysLoaded, underMinute
+    case inMinutes(Int)
 }
 
 public struct OllamaInstalled: Equatable, Sendable {

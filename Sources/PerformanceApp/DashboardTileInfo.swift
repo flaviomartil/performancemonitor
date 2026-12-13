@@ -39,3 +39,30 @@ extension DashboardTile: Transferable {
         CodableRepresentation(contentType: .json)
     }
 }
+
+// MARK: - Wording for what Core reports as states
+
+extension OllamaUnload {
+    var text: String {
+        switch self {
+        case .unloading:       String(localized: "unloading")
+        case .staysLoaded:     String(localized: "stays loaded")
+        case .underMinute:     String(localized: "unloads in under a minute")
+        case .inMinutes(let n): String(format: String(localized: "unloads in %d min"), n)
+        }
+    }
+}
+
+extension ProviderStatus {
+    /// One line for a tile or notification. Phrased without a plural ("Incidents: 3")
+    /// so it reads correctly in every language.
+    var summary: String {
+        if let feedDescription { return feedDescription }
+        switch incidents.count {
+        case 0:  return String(localized: "All systems operational")
+        case 1:  return incidents[0]
+        default: return String(format: String(localized: "Incidents (%d): %@"),
+                               incidents.count, incidents.joined(separator: ", "))
+        }
+    }
+}
