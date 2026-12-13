@@ -604,3 +604,9 @@
 "Download, last %d runs" = "下载速度，最近 %d 次";
 "Download speed over recent runs" = "最近几次测试的下载速度";
 "Last runs" = "最近测试";
+
+/* MARK: - Copilot menu bar item */
+"Add a GitHub token in the dashboard's AI Usage tile" = "请在仪表板的“AI 用量”磁贴中添加 GitHub 令牌";
+"% used" = "已用 %";
+"Left" = "剩余";
+"GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot 是唯一会使用网络的图标：开启期间，即使关闭仪表板，应用也会每 15 分钟向 GitHub 查询一次你的额度。";

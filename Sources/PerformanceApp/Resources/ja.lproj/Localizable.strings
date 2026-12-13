@@ -605,3 +605,9 @@
 "Download, last %d runs" = "ダウンロード、直近 %d 回";
 "Download speed over recent runs" = "最近のテストのダウンロード速度";
 "Last runs" = "最近のテスト";
+
+/* MARK: - Copilot menu bar item */
+"Add a GitHub token in the dashboard's AI Usage tile" = "ダッシュボードの「AI 使用状況」タイルで GitHub トークンを追加してください";
+"% used" = "% 使用";
+"Left" = "残り";
+"GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot は、ネットワークを使う唯一のアイコンです。オンの間は、ダッシュボードを閉じていても15分ごとに GitHub へクレジットを問い合わせます。";

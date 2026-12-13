@@ -256,7 +256,8 @@ private struct MenuBarStep: View {
                        subtitle: String(localized: "Pick the metrics you want to see. You can fine-tune these anytime in Settings."))
 
             VStack(spacing: 0) {
-                ForEach(Array(settings.menuBarOrder.enumerated()), id: \.element) { i, metric in
+                // Copilot needs a token and the network, so it is set up in Settings, not offered here.
+                ForEach(Array(settings.menuBarOrder.filter { $0 != .copilot }.enumerated()), id: \.element) { i, metric in
                     if i > 0 { DS.hairline.frame(height: 1) }
                     metricToggle(metric)
                         .padding(.horizontal, 12)

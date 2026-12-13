@@ -133,3 +133,52 @@ struct TokenFormatTests {
         #expect(TokenFormat.compact(3_100_000_000) == "3.1B")
     }
 }
+
+@Suite("CopilotMenuBar")
+struct CopilotMenuBarTests {
+    private func quota(used: Int, included: Int = 20_000, remaining: Int? = nil) -> CopilotQuota {
+        CopilotQuota(plan: nil, used: used, included: included,
+                     remaining: remaining ?? max(included - used, 0), resetDate: nil)
+    }
+
+    @Test func percentUsedRoundsToTheNearestWholeNumber() {
+        #expect(CopilotMenuBar.figure(quota(used: 17_400), mode: .percentUsed) == "87%")
+        #expect(CopilotMenuBar.figure(quota(used: 17_466), mode: .percentUsed) == "87%")
+        #expect(CopilotMenuBar.figure(quota(used: 17_800), mode: .percentUsed) == "89%")
+    }
+
+    @Test func zeroAndFullAreExact() {
+        #expect(CopilotMenuBar.figure(quota(used: 0), mode: .percentUsed) == "0%")
+        #expect(CopilotMenuBar.figure(quota(used: 20_000), mode: .percentUsed) == "100%")
+    }
+
+    @Test func almostFullNeverReadsAsFull() {
+        // 19,950 of 20,000 is 99.75%: it must not round up to a "100%" that means exhausted.
+        #expect(CopilotMenuBar.figure(quota(used: 19_950), mode: .percentUsed) == "99%")
+    }
+
+    @Test func overTheAllowanceIsClampedTo100() {
+        #expect(CopilotMenuBar.figure(quota(used: 25_000, remaining: 0), mode: .percentUsed) == "100%")
+        #expect(CopilotMenuBar.figure(quota(used: 25_000, remaining: -5_000), mode: .creditsLeft) == "0")
+    }
+
+    @Test func creditsLeftIsCompact() {
+        #expect(CopilotMenuBar.figure(quota(used: 17_500), mode: .creditsLeft) == "2.5K")
+        #expect(CopilotMenuBar.figure(quota(used: 19_900), mode: .creditsLeft) == "100")
+        #expect(CopilotMenuBar.figure(quota(used: 0), mode: .creditsLeft) == "20K")
+    }
+
+    @Test func noQuotaHasNoFigure() {
+        #expect(CopilotMenuBar.figure(nil, mode: .percentUsed) == nil)
+        #expect(CopilotMenuBar.figure(nil, mode: .creditsLeft) == nil)
+    }
+
+    @Test func severityFollowsTheAIUsageBar() {
+        #expect(CopilotMenuBar.severity(quota(used: 14_999)) == .normal)    // 74.995%
+        #expect(CopilotMenuBar.severity(quota(used: 15_000)) == .warning)   // 75%
+        #expect(CopilotMenuBar.severity(quota(used: 17_999)) == .warning)
+        #expect(CopilotMenuBar.severity(quota(used: 18_000)) == .critical)  // 90%
+        #expect(CopilotMenuBar.severity(quota(used: 25_000)) == .critical)
+        #expect(CopilotMenuBar.severity(nil) == .normal)
+    }
+}

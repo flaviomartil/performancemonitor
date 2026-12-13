@@ -605,3 +605,9 @@
 "Download, last %d runs" = "Download, laatste %d tests";
 "Download speed over recent runs" = "Downloadsnelheid van de laatste tests";
 "Last runs" = "Laatste tests";
+
+/* MARK: - Copilot menu bar item */
+"Add a GitHub token in the dashboard's AI Usage tile" = "Voeg een GitHub-token toe in de tegel AI-gebruik op het dashboard";
+"% used" = "% gebruikt";
+"Left" = "Over";
+"GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed." = "GitHub Copilot is het enige symbool dat het netwerk gebruikt: zolang het aan staat, vraagt de app elke 15 minuten bij GitHub naar je credits, ook als het dashboard gesloten is.";

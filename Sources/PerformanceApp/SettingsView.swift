@@ -342,6 +342,11 @@ private struct MenuBarTab: View {
             .coordinateSpace(name: "menuBarList")
             .frame(maxWidth: .infinity)
             .frame(height: rowH * CGFloat(settings.menuBarOrder.count))
+
+            Text(String(localized: "GitHub Copilot is the one icon that uses the network: while it is on, the app asks GitHub for your credits every 15 minutes, even with the dashboard closed."))
+                .font(.caption)
+                .foregroundStyle(DS.Ink.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .transaction { $0.animation = nil }
@@ -416,6 +421,10 @@ private struct MenuBarMetricRow: View {
                 set: { settings.setStyle($0, for: metric) })
     }
 
+    /// Copilot can only be shown once the dashboard's AI Usage tile has a token.
+    @State private var hasCopilotToken = false
+    private var needsToken: Bool { metric == .copilot && !hasCopilotToken }
+
     var body: some View {
         HStack(spacing: 8) {
             ZStack {
@@ -430,7 +439,20 @@ private struct MenuBarMetricRow: View {
             .transaction { $0.animation = nil }
             Text(metric.displayName).font(.callout)
             Spacer()
+            if needsToken {
+                Text(String(localized: "Add a GitHub token in the dashboard's AI Usage tile"))
+                    .font(.caption2).foregroundStyle(DS.Ink.secondary)
+                    .multilineTextAlignment(.trailing).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if enabled.wrappedValue {
+                if metric == .copilot {
+                    Picker("", selection: $settings.copilotMenuBarMode) {
+                        Text(String(localized: "% used")).tag(CopilotMenuBarMode.percentUsed)
+                        Text(String(localized: "Left")).tag(CopilotMenuBarMode.creditsLeft)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 110)
+                }
                 // Disk: IO vs Space toggle
                 if metric == .disk {
                     Picker("", selection: $settings.diskDisplayMode) {
@@ -457,8 +479,8 @@ private struct MenuBarMetricRow: View {
                     }
                 }
 
-                // Style picker — hidden for disk+space (always text)
-                if !(metric == .disk && settings.diskDisplayMode == .space) {
+                // Style picker — hidden for disk+space and Copilot (always text)
+                if !(metric == .disk && settings.diskDisplayMode == .space) && metric != .copilot {
                     Picker("", selection: style) {
                         Text(String(localized: "Text")).tag(MenuBarStyle.text)
                         Text(String(localized: "Graph")).tag(MenuBarStyle.sparkline)
@@ -466,7 +488,10 @@ private struct MenuBarMetricRow: View {
                     .labelsHidden().pickerStyle(.segmented).frame(width: 100)
                 }
             }
-            Toggle("", isOn: enabled).labelsHidden()
+            Toggle("", isOn: enabled).labelsHidden().disabled(needsToken)
+        }
+        .onAppear {
+            if metric == .copilot { hasCopilotToken = KeychainStore(account: AIUsageMonitor.tokenAccount).read() != nil }
         }
     }
 }

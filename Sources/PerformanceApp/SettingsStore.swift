@@ -207,7 +207,15 @@ final class SettingsStore: ObservableObject {
     // MARK: - Menu bar config helpers
 
     func isEnabled(_ metric: MenuBarMetric) -> Bool { menuBarConfig[metric]?.enabled ?? false }
-    func styleFor(_ metric: MenuBarMetric) -> MenuBarStyle { menuBarConfig[metric]?.style ?? .sparkline }
+    /// Copilot has no history to draw, so it is always text.
+    func styleFor(_ metric: MenuBarMetric) -> MenuBarStyle {
+        metric == .copilot ? .text : (menuBarConfig[metric]?.style ?? .sparkline)
+    }
+
+    /// What the Copilot menu bar item shows: percent used, or credits left.
+    @Published var copilotMenuBarMode: CopilotMenuBarMode = .percentUsed {
+        didSet { UserDefaults.standard.set(copilotMenuBarMode.rawValue, forKey: "menuBarCopilotMode") }
+    }
 
     func setEnabled(_ enabled: Bool, for metric: MenuBarMetric) {
         menuBarConfig[metric, default: MenuBarConfig(enabled: false, style: .sparkline)].enabled = enabled
@@ -343,6 +351,9 @@ final class SettingsStore: ObservableObject {
         }
         if let raw = ud.stringArray(forKey: Pref.hiddenDashboardTiles) {
             hiddenDashboardTiles = DashboardTileLayout.hidden(fromStored: raw)
+        }
+        if let raw = ud.string(forKey: "menuBarCopilotMode"), let mode = CopilotMenuBarMode(rawValue: raw) {
+            copilotMenuBarMode = mode
         }
         for metric in MenuBarMetric.allCases {
             let key = metric.rawValue.lowercased()
