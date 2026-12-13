@@ -599,3 +599,9 @@
 "unloads in under a minute" = "unloads in under a minute";
 "updated %@" = "updated %@";
 "Where to look for Ollama. The default is its own local address. The app only reads from it." = "Where to look for Ollama. The default is its own local address. The app only reads from it.";
+
+/* MARK: - Speed test history */
+"Clear history" = "Clear history";
+"Download, last %d runs" = "Download, last %d runs";
+"Download speed over recent runs" = "Download speed over recent runs";
+"Last runs" = "Last runs";

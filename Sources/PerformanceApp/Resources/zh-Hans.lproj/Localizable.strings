@@ -598,3 +598,9 @@
 "unloads in under a minute" = "不到一分钟后卸载";
 "updated %@" = "更新于 %@";
 "Where to look for Ollama. The default is its own local address. The app only reads from it." = "查找 Ollama 的位置。默认是它自己的本地地址。本应用只读取其中的信息。";
+
+/* MARK: - Speed test history */
+"Clear history" = "清除历史记录";
+"Download, last %d runs" = "下载速度，最近 %d 次";
+"Download speed over recent runs" = "最近几次测试的下载速度";
+"Last runs" = "最近测试";

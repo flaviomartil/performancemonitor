@@ -599,3 +599,9 @@
 "unloads in under a minute" = "1分以内にアンロード";
 "updated %@" = "更新 %@";
 "Where to look for Ollama. The default is its own local address. The app only reads from it." = "Ollama を探す場所です。既定ではローカルのアドレスです。アプリは読み取りのみ行います。";
+
+/* MARK: - Speed test history */
+"Clear history" = "履歴を消去";
+"Download, last %d runs" = "ダウンロード、直近 %d 回";
+"Download speed over recent runs" = "最近のテストのダウンロード速度";
+"Last runs" = "最近のテスト";
